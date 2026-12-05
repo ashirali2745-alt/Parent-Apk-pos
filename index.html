@@ -1,0 +1,2135 @@
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Food Factory POS — Main Branch</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,Helvetica,sans-serif;background:#FFF8ED;color:#222;padding-bottom:30px}
+header{background:linear-gradient(rgba(62,39,35,.82), rgba(62,39,35,.82)), url('https://images.unsplash.com/photo-1509440159596-0249088772ff?w=1200&q=80') center/cover;background-color:#3E2723;color:#fff;padding:14px 12px;text-align:center;position:sticky;top:0;z-index:10}
+header h1{font-size:20px}
+header p{font-size:12px;opacity:.85;margin-top:2px}
+nav{display:flex;overflow-x:auto;background:#fff;border-bottom:2px solid #3E2723;position:sticky;top:58px;z-index:9}
+nav button{flex:1;white-space:nowrap;border:none;background:#fff;padding:11px 10px;font-size:14px;font-weight:bold;color:#3E2723;cursor:pointer;border-bottom:3px solid transparent}
+nav button.active{background:#3E2723;color:#fff}
+section{display:none;padding:12px}
+section.active{display:block}
+.card{background:#fff;border-radius:10px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.card h2{color:#3E2723;font-size:17px;margin-bottom:10px}
+.card h3{color:#3E2723;font-size:15px;margin:12px 0 8px}
+label{display:block;font-size:13px;font-weight:bold;margin:8px 0 3px}
+input,select,textarea{width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;font-size:15px;background:#fff}
+.row{display:flex;gap:8px}
+.row>*{flex:1}
+button.btn{background:#B45309;color:#fff;border:none;border-radius:8px;padding:12px;width:100%;font-size:15px;font-weight:bold;cursor:pointer;margin-top:10px}
+button.btn.green{background:#1e7d32}
+button.btn.red{background:#c62828}
+button.btn.small{width:auto;padding:7px 12px;font-size:13px;margin:2px}
+button.btn.grey{background:#666}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+th,td{border:1px solid #ddd;padding:7px 6px;text-align:left}
+th{background:#3E2723;color:#fff}
+.msg{padding:10px;border-radius:8px;margin:8px 0;font-size:14px;display:none}
+.msg.err{background:#fdecea;color:#b71c1c;display:block}
+.msg.ok{background:#e8f5e9;color:#1b5e20;display:block}
+.low{color:#c62828;font-weight:bold}
+.badge{display:inline-block;background:#fff3cd;color:#7a5b00;border-radius:6px;padding:6px 8px;font-size:12px;margin-top:6px}
+.note{background:#FFF3E0;border:1px dashed #D97706;border-radius:8px;padding:10px;font-size:13px;color:#3E2723;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#fff;border-radius:10px;padding:12px;box-shadow:0 1px 4px rgba(0,0,0,.1);text-align:center}
+.stat b{font-size:22px;color:#B45309;display:block}
+.stat span{font-size:12px;color:#555}
+.ing-row{display:flex;gap:8px;margin-bottom:6px}
+.ing-row input{flex:1}
+.ing-row span{align-self:center;font-weight:bold;color:#B45309;width:22px;text-align:center}
+.recipe-lines{font-size:13px;color:#444;margin-top:4px}
+.recipe-lines div{padding:2px 0}
+.muted{color:#777;font-size:12px}
+.thumb{width:56px;height:56px;object-fit:cover;border-radius:8px;vertical-align:middle;margin-right:6px}
+.auth-wrap{max-width:480px;margin:40px auto;padding:12px}
+.auth-wrap .card{padding:20px}
+.auth-hero{height:150px;border-radius:10px 10px 0 0;margin:-20px -20px 14px;background:linear-gradient(rgba(62,39,35,.55), rgba(62,39,35,.55)), url('https://images.unsplash.com/photo-1555507036-ab1f4038808a?w=1200&q=80') center/cover;background-color:#3E2723}
+.fp-row{display:flex;gap:8px;align-items:center;font-weight:bold}
+.fp-row input{width:auto}
+</style>
+</head>
+<body>
+<div id="authScreen" class="auth-wrap" style="display:none">
+  <div class="card">
+    <div class="auth-hero"></div>
+    <h2>🏭 Food Factory POS</h2>
+    <p class="muted">Main Branch (Parent) — v4.1</p>
+    <div id="setupBox" style="display:none">
+      <h3>Pehli dafa — Username + Password banao</h3>
+      <label>Username *</label><input id="suUser" placeholder="e.g. factory_admin">
+      <label>Password (min 4) *</label><input id="suPass" type="password" placeholder="Min 4 characters">
+      <label>Password dobara *</label><input id="suPass2" type="password" placeholder="Password dobara likho">
+      <div id="setupMsg" class="msg"></div>
+      <button class="btn" onclick="doSetup()">💾 Save Karo — Login Banao</button>
+      <p class="muted" style="margin-top:8px">Username/password bhool gaye to Backup file se data wapis aata hai, login dobara banana hoga.</p>
+    </div>
+    <div id="loginBox" style="display:none">
+      <h3>Login Karo</h3>
+      <label>Username</label><input id="liUser" placeholder="Username">
+      <label>Password</label><input id="liPass" type="password" placeholder="Password">
+      <label style="display:flex;gap:8px;align-items:center;font-weight:normal"><input id="liRemember" type="checkbox" checked style="width:auto"> Login yaad rakho</label>
+      <div id="loginMsg" class="msg"></div>
+      <button class="btn" onclick="doLogin()">🔐 Login</button>
+      <button class="btn grey" id="fpLoginBtn" style="display:none" onclick="doFingerprintLogin()">👆 Fingerprint se Login</button>
+      <p class="muted" id="fpLoginNote"></p>
+    </div>
+  </div>
+</div>
+<div id="appWrap" style="display:none">
+<header>
+  <h1>🏭 Food Factory POS</h1>
+  <p>Main Branch (Parent) — Factory Tayyari + Sub Branches • v4.1</p>
+</header>
+<nav id="nav">
+  <button class="active" onclick="showTab('dashboard',this)">Dashboard</button>
+  <button onclick="showTab('recipe',this)">Recipe</button>
+  <button onclick="showTab('tayyari',this)">Tayyari</button>
+  <button onclick="showTab('branches',this)">Branches</button>
+  <button onclick="showTab('raw',this)">Raw Stock</button>
+  <button onclick="showTab('reports',this)">Reports</button>
+  <button onclick="showTab('hisaab',this)">Hisaab</button>
+  <button onclick="showTab('investors',this)">Investors</button>
+  <button onclick="showTab('salaries',this)">Salaries</button>
+  <button onclick="showTab('expenses',this)">Expenses</button>
+  <button onclick="showTab('suppliers',this)">Suppliers</button>
+  <button onclick="showTab('backup',this)">Backup</button>
+  <button onclick="showTab('settings',this)">Settings</button>
+</nav>
+
+<!-- ============ DASHBOARD ============ -->
+<section id="dashboard" class="active">
+  <div class="note">ℹ️ <b>Child POS sync: Firebase live sync (v4.1) + Export/Import — dono chalte hain.</b><br>
+  Firebase config Settings mein daalo to sale/dispatch khud sync honge. Config na ho to purana tareeqa: Backup tab se <b>Dispatch Export</b> karo → Child mein import karo → Child se <b>Sales Export</b> lo → yahan <b>Child Sales Import</b> karo. Har record mein <b>syncStatus = 'pending'</b> save hota hai.</div>
+  <div class="card"><h2>☁️ Live Sync (Firebase)</h2><div id="syncStatusLine">Firebase config nahi hai.</div><button class="btn" onclick="syncNow()">🔄 Sync Now</button><p class="muted">Config Settings tab mein daalo. Net na ho to record pending rahega, net aate hi sync hoga.</p></div>
+  <div class="grid">
+    <div class="stat"><b id="stFinished">0</b><span>Finished Stock (total pcs/kg)</span></div>
+    <div class="stat"><b id="stProdToday">0</b><span>Aaj ki Tayyari</span></div>
+    <div class="stat"><b id="stDispToday">0</b><span>Aaj Bheja</span></div>
+    <div class="stat"><b id="stRetToday">0</b><span>Aaj Wapis</span></div>
+    <div class="stat"><b id="stSaleToday">0</b><span>Aaj Sale (Rs)</span></div>
+    <div class="stat"><b id="stReturned">0</b><span>Wapis Aaya Stock (total)</span></div>
+  </div>
+  <div class="grid">
+    <div class="stat"><b id="kpiTodaySales">Rs 0</b><span>Aaj ki Sale</span></div>
+    <div class="stat"><b id="kpiNetProfit">Rs 0</b><span>Net Profit (total)</span></div>
+    <div class="stat"><b id="kpiFinVal">Rs 0</b><span>Finished Stock Value</span></div>
+    <div class="stat"><b id="kpiPendOrders">0</b><span>Pending Orders</span></div>
+    <div class="stat"><b id="kpiLowStock">0</b><span>Low Stock Items</span></div>
+  </div>
+  <div class="card">
+    <h2>💰 Stock Valuation (cost par)</h2>
+    <div id="dashValuation">—</div>
+  </div>
+  <div class="card">
+    <h2>📦 Finished Stock (Factory)</h2>
+    <div id="dashFinished"></div>
+  </div>
+  <div class="card">
+    <h2>🏬 Per-Branch Hisab</h2>
+    <div id="dashBranches"></div>
+  </div>
+  <div class="card">
+    <h2>⚠️ Low Stock Alerts (qty ≤ 5)</h2>
+    <div id="dashLowRaw">—</div>
+  </div>
+</section>
+
+<!-- ============ RECIPE ============ -->
+<section id="recipe">
+  <div class="card">
+    <h2>🍲 Recipe Box — Item Add Karo</h2>
+    <div id="recipeMsg" class="msg"></div>
+    <input type="hidden" id="rEditId">
+    <label>Item ka Naam *</label>
+    <input id="rName" placeholder="e.g. Rusk, Cake, Nimko">
+    <div class="row">
+      <div><label>Unit</label>
+        <select id="rUnit"><option value="pcs">pcs</option><option value="kg">kg</option><option value="packet">packet</option><option value="box">box</option></select>
+      </div>
+      <div><label>Sale Price / unit (Rs)</label><input id="rPrice" type="number" min="0" step="0.01" placeholder="e.g. 50"></div>
+      <div><label>1 Batch = Kitni Qty *</label><input id="rBatch" type="number" min="0.01" step="0.01" placeholder="e.g. 10"></div>
+    </div>
+    <div class="row">
+      <div><label>Size / Variant *</label>
+        <select id="rVariant"><option>Small</option><option selected>Medium</option><option>Large</option></select>
+      </div>
+      <div><label>Packet *</label>
+        <select id="rPacket"><option>Small Packet</option><option selected>Medium Packet</option><option>Large Packet</option></select>
+      </div>
+    </div>
+    <label>Recipe ki Photo (optional)</label>
+    <input id="rPhoto" type="file" accept="image/*">
+    <div><img id="rPhotoPreview" class="thumb" style="display:none"><button class="btn small grey" type="button" onclick="clearRecipePhoto()">Photo Hatao</button></div>
+    <p class="muted">Photo se pata chalega ye kis item/size ki recipe hai. Photo optional hai — bina photo ke bhi recipe save ho jayegi.</p>
+    <h3>Recipe — 10 Ingredients (naam + miqdar)</h3>
+    <p class="muted">Har row mein pehla box ingredient ka naam (Milk, Ghee, Egg...) aur dusra box miqdar (1 kg, 500 g, 2 dozen). Khali row chhor sakte ho.</p>
+    <div id="ingRows"></div>
+    <button class="btn" onclick="saveRecipe()">💾 Recipe Save Karo</button>
+    <button class="btn grey" onclick="clearRecipeForm()">Form Saaf Karo</button>
+  </div>
+  <div class="card">
+    <h2>📋 Saved Recipes</h2>
+    <div id="recipeList"></div>
+  </div>
+</section>
+
+<!-- ============ TAYYARI ============ -->
+<section id="tayyari">
+  <div class="card">
+    <h2>👨‍🍳 Tayyari (Production)</h2>
+    <div id="prodMsg" class="msg"></div>
+    <label>Recipe Select Karo *</label>
+    <select id="pRecipe"></select>
+    <div id="prodRecipeInfo" style="margin-top:8px"></div>
+    <label>Kitni Quantity Tayyar Ki *</label>
+    <input id="pQty" type="number" min="0.01" step="0.01" placeholder="e.g. 20">
+    <label>Date</label>
+    <input id="pDate" type="date">
+    <div id="prodPreview" class="muted" style="margin-top:8px"></div>
+    <button class="btn green" onclick="doProduce()">✅ Produce Karo</button>
+  </div>
+  <div class="card">
+    <h2>📋 Aaj / Recent Production</h2>
+    <div id="prodList"></div>
+  </div>
+</section>
+
+<!-- ============ BRANCHES ============ -->
+<section id="branches">
+  <div class="card">
+    <h2>🏬 Sub Branch Add Karo</h2>
+    <p class="muted">Ye factory <b>MAIN branch (Parent)</b> hai. Neeche sub branches add karo.</p>
+    <div id="branchMsg" class="msg"></div>
+    <label>Branch Naam *</label><input id="bName" placeholder="e.g. Lahore Branch">
+    <div class="row">
+      <div><label>City</label><input id="bCity" placeholder="e.g. Lahore"></div>
+      <div><label>Phone</label><input id="bPhone" placeholder="03xx-xxxxxxx"></div>
+    </div>
+    <button class="btn" onclick="saveBranch()">💾 Branch Save Karo</button>
+  </div>
+  <div class="card">
+    <h2>🚚 Dispatch — Maal Bhejo (Factory → Branch)</h2>
+    <div id="dispMsg" class="msg"></div>
+    <div class="row">
+      <div><label>Finished Item</label><select id="dItem"></select></div>
+      <div><label>Branch</label><select id="dBranch"></select></div>
+    </div>
+    <div id="dispRecipeInfo" style="margin-top:8px"></div>
+    <div class="row">
+      <div><label>Qty</label><input id="dQty" type="number" min="0.01" step="0.01"></div>
+      <div><label>Date</label><input id="dDate" type="date"></div>
+    </div>
+    <button class="btn" onclick="doDispatch()">🚚 Bhejo</button>
+  </div>
+  <div class="card">
+    <h2>↩️ Wapsi — Branch se Wapis Aaya</h2>
+    <div id="retMsg" class="msg"></div>
+    <div class="row">
+      <div><label>Branch</label><select id="rBranch"></select></div>
+      <div><label>Item</label><select id="rItem"></select></div>
+    </div>
+    <div class="row">
+      <div><label>Qty</label><input id="rQty" type="number" min="0.01" step="0.01"></div>
+      <div><label>Reason</label><select id="rReason"><option>Unsold</option><option>Damage</option><option>Other</option></select></div>
+    </div>
+    <label>Date</label><input id="rDate" type="date">
+    <button class="btn red" onclick="doReturn()">↩️ Wapsi Record Karo</button>
+    <p class="muted" style="margin-top:6px">Wapis aaya maal <b>saleable Finished Stock mein wapis NAHI</b> jata — alag Returned Stock mein jata hai.</p>
+  </div>
+  <div class="card">
+    <h2>💰 Branch Sale (Manual Entry — Child POS aane tak)</h2>
+    <div id="saleMsg" class="msg"></div>
+    <div class="row">
+      <div><label>Branch</label><select id="sBranch"></select></div>
+      <div><label>Item</label><select id="sItem"></select></div>
+    </div>
+    <div class="row">
+      <div><label>Qty</label><input id="sQty" type="number" min="0.01" step="0.01"></div>
+      <div><label>Amount (Rs)</label><input id="sAmt" type="number" min="0" step="0.01"></div>
+    </div>
+    <label>Date</label><input id="sDate" type="date">
+    <button class="btn green" onclick="doSale()">💰 Sale Record Karo</button>
+  </div>
+  <div class="card">
+    <h2>📋 Branches List + Branch Stock</h2>
+    <div id="branchList"></div>
+  </div>
+  <div class="card">
+    <h2>📝 Orders — Branches ki Farmaish</h2>
+    <div id="ordersMsg" class="msg"></div>
+    <p class="muted">Child POS se aaye orders — file import ya Firebase sync se. "Dispatch karo" pehla item Dispatch form mein bhar deta hai.</p>
+    <div id="ordersList"></div>
+  </div>
+</section>
+
+<!-- ============ RAW STOCK ============ -->
+<section id="raw">
+  <div class="card">
+    <h2>🥛 Raw Stock — Milk, Ghee, Egg waghera</h2>
+    <div id="rawMsg" class="msg"></div>
+    <label>Raw Material Naam *</label><input id="rawName" placeholder="e.g. Milk">
+    <div class="row">
+      <div><label>Qty</label><input id="rawQty" type="number" min="0" step="0.01"></div>
+      <div><label>Unit</label><select id="rawUnit"><option>kg</option><option>g</option><option>litre</option><option>dozen</option><option>pcs</option><option>packet</option></select></div>
+      <div><label>Cost / unit (Rs)</label><input id="rawCost" type="number" min="0" step="0.01"></div>
+    </div>
+    <button class="btn" onclick="saveRaw()">💾 Raw Add / Update Karo</button>
+    <p class="muted" style="margin-top:6px">Wahi naam dobara likho ge to qty add ho jayegi (update).</p>
+  </div>
+  <div class="card">
+    <h2>📋 Raw Stock List</h2>
+    <div id="rawList"></div>
+  </div>
+</section>
+
+<!-- ============ REPORTS ============ -->
+<section id="reports">
+  <div class="card">
+    <h2>📊 Reports</h2>
+    <div class="row">
+      <div><label>From</label><input id="repFrom" type="date"></div>
+      <div><label>To</label><input id="repTo" type="date"></div>
+      <div><label>Branch</label><select id="repBranch"><option value="">All Branches</option></select></div>
+    </div>
+    <button class="btn" onclick="renderReports()">🔍 Report Dikhao</button>
+  </div>
+  <div class="card"><h2>Per-Branch Summary</h2><div id="repSummary"></div></div>
+  <div class="card"><h2>Production</h2><div id="repProd"></div></div>
+  <div class="card"><h2>Dispatch (Bheja)</h2><div id="repDisp"></div></div>
+  <div class="card"><h2>Returns (Wapsi)</h2><div id="repRet"></div></div>
+  <div class="card"><h2>Sales (Bika)</h2><div id="repSale"></div></div>
+</section>
+
+
+<!-- ============ HISAAB (v4) ============ -->
+<section id="hisaab">
+  <div class="card">
+    <h2>📊 Profit &amp; Loss — Hisaab</h2>
+    <div class="row">
+      <div><label>From</label><input id="hFrom" type="date"></div>
+      <div><label>To</label><input id="hTo" type="date"></div>
+    </div>
+    <button class="btn" onclick="renderHisaab()">🔍 Hisaab Dikhao</button>
+    <p class="muted" style="margin-top:6px">Gross Profit = Sale − Cost (cost = recipe ke ingredients ki cost / batch qty). Net Profit = Gross Profit − Returns value − Expenses (Profit se kata) − Salaries paid − Waste value. Khali dates = saara record.</p>
+    <div id="hPL"></div>
+  </div>
+  <div class="card">
+    <h2>🗑️ Waste — Kharab / Expired Maal</h2>
+    <div id="wasteMsg" class="msg"></div>
+    <p class="muted">Waste finished stock se kam ho jata hai aur Hisaab mein cost par loss gin-ta hai. Ye branch returns se alag hai.</p>
+    <label>Finished Item *</label><select id="wItem"></select>
+    <div class="row">
+      <div><label>Qty *</label><input id="wQty" type="number" min="0.01" step="0.01"></div>
+      <div><label>Reason</label><select id="wReason"><option>Damage</option><option>Expired</option><option>Production waste</option></select></div>
+      <div><label>Date</label><input id="wDate" type="date"></div>
+    </div>
+    <button class="btn red" onclick="doWaste()">🗑️ Waste Record Karo</button>
+    <div id="wasteList" style="margin-top:10px"></div>
+  </div>
+  <div class="card">
+    <h2>🌙 Daily Closing — Din Band Karo</h2>
+    <div id="closingMsg" class="msg"></div>
+    <p class="muted">Aaj ke totals neeche dikhte hain. "Din Band Karo" dabao to aaj ki closing save ho jayegi (dobara dabao to aaj ki closing update ho jayegi).</p>
+    <div id="closingToday"></div>
+    <button class="btn" onclick="doDailyClosing()">🌙 Din Band Karo</button>
+    <h3>Pichli Closings</h3>
+    <div id="closingList"></div>
+  </div>
+</section>
+
+<!-- ============ INVESTORS (v4) ============ -->
+<section id="investors">
+  <div class="card">
+    <h2>🤝 Investor Add Karo</h2>
+    <div id="invMsg" class="msg"></div>
+    <label>Investor Naam *</label><input id="invName" placeholder="e.g. Ahmed">
+    <label>Phone</label><input id="invPhone" placeholder="03xx-xxxxxxx">
+    <label>Photo (optional)</label><input id="invPhoto" type="file" accept="image/*">
+    <div><img id="invPhotoPreview" class="thumb" style="display:none"></div>
+    <div class="row">
+      <div><label>Investment (Rs) *</label><input id="invAmount" type="number" min="0" step="0.01" placeholder="e.g. 60000"></div>
+      <div><label>Profit Ratio % (khali = auto)</label><input id="invRatio" type="number" min="0" max="100" step="0.01" placeholder="e.g. 60"></div>
+    </div>
+    <p class="muted" id="invRatioHint"></p>
+    <p class="muted">Ratio khali chhoro to auto-suggest hoga: investment / total investment × 100. Apni marzi se badal bhi sakte ho.</p>
+    <button class="btn" onclick="doInvestor()">💾 Investor Save Karo</button>
+  </div>
+  <div class="card">
+    <h2>📋 Investors + Profit Share</h2>
+    <p class="muted">Profit share = Net Profit × ratio / 100 — sirf jab Net Profit 0 se zyada ho. Loss ho to koi share nahi.</p>
+    <div id="invList"></div>
+  </div>
+</section>
+
+<!-- ============ SALARIES (v4) ============ -->
+<section id="salaries">
+  <div class="card">
+    <h2>👷 Employee Add Karo</h2>
+    <div id="empMsg" class="msg"></div>
+    <label>Employee Naam *</label><input id="empName" placeholder="e.g. Ali">
+    <div class="row">
+      <div><label>Role</label><input id="empRole" placeholder="e.g. Karigar"></div>
+      <div><label>Phone</label><input id="empPhone" placeholder="03xx-xxxxxxx"></div>
+    </div>
+    <label>Monthly Salary (Rs) *</label><input id="empSalary" type="number" min="0" step="0.01" placeholder="e.g. 30000">
+    <label>Photo (optional)</label><input id="empPhoto" type="file" accept="image/*">
+    <div><img id="empPhotoPreview" class="thumb" style="display:none"></div>
+    <button class="btn" onclick="doEmployee()">💾 Employee Save Karo</button>
+  </div>
+  <div class="card">
+    <h2>💵 Salary / Advance Do</h2>
+    <div id="salMsg" class="msg"></div>
+    <div class="row">
+      <div><label>Employee *</label><select id="salEmp"></select></div>
+      <div><label>Month *</label><input id="salMonth" type="month"></div>
+    </div>
+    <label>Amount (Rs) *</label><input id="salAmt" type="number" min="0" step="0.01" placeholder="e.g. 20000">
+    <label style="display:flex;gap:8px;align-items:center;font-weight:normal"><input id="salAdv" type="checkbox" style="width:auto"> Ye Advance hai (agle mahine ki payable se kat jayega)</label>
+    <button class="btn green" onclick="doPaySalary()">💵 Pay Karo</button>
+  </div>
+  <div class="card">
+    <h2>📋 Is Mahine ka Hisab</h2>
+    <div id="salList"></div>
+  </div>
+  <div class="card">
+    <h2>📝 Salary History</h2>
+    <div id="salHistory"></div>
+  </div>
+</section>
+
+<!-- ============ EXPENSES (v4) ============ -->
+<section id="expenses">
+  <div class="card">
+    <h2>🧾 Kharcha Add Karo</h2>
+    <div id="expMsg" class="msg"></div>
+    <label>Kharcha Naam *</label><input id="expName" placeholder="e.g. Bijli ka bill">
+    <div class="row">
+      <div><label>Amount (Rs) *</label><input id="expAmt" type="number" min="0" step="0.01"></div>
+      <div><label>Category</label><select id="expCat"><option>Rent</option><option>Bijli</option><option>Gas</option><option>Fuel</option><option>Packaging</option><option>Maintenance</option><option>Other</option></select></div>
+      <div><label>Date</label><input id="expDate" type="date"></div>
+    </div>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:normal"><input id="expPS" type="checkbox" checked style="width:auto"> Profit se kata (ON) — OFF karo to profit par asar nahi hoga</label>
+    <button class="btn" onclick="doExpense()">💾 Kharcha Save Karo</button>
+  </div>
+  <div class="card">
+    <h2>📋 Kharchay</h2>
+    <div id="expTotals"></div>
+    <div id="expList"></div>
+  </div>
+</section>
+
+<!-- ============ SUPPLIERS (v4) ============ -->
+<section id="suppliers">
+  <div class="card">
+    <h2>🏪 Supplier Add Karo</h2>
+    <div id="supMsg" class="msg"></div>
+    <label>Supplier Naam *</label><input id="supName" placeholder="e.g. Milk Wala">
+    <label>Phone</label><input id="supPhone" placeholder="03xx-xxxxxxx">
+    <label>Photo (optional)</label><input id="supPhoto" type="file" accept="image/*">
+    <div><img id="supPhotoPreview" class="thumb" style="display:none"></div>
+    <button class="btn" onclick="doSupplier()">💾 Supplier Save Karo</button>
+  </div>
+  <div class="card">
+    <h2>🛒 Purchase — Raw Khareedo</h2>
+    <div id="purMsg" class="msg"></div>
+    <p class="muted">Purchase se Raw Stock barh jata hai (na ho to naya raw row ban jata hai, cost latest wali lagti hai). Udhaar = total − cash paid.</p>
+    <label>Supplier *</label><select id="purSup"></select>
+    <div class="row">
+      <div><label>Raw Material Naam *</label><input id="purRaw" placeholder="e.g. Milk"></div>
+      <div><label>Qty *</label><input id="purQty" type="number" min="0.01" step="0.01"></div>
+    </div>
+    <div class="row">
+      <div><label>Cost / unit (Rs) *</label><input id="purCost" type="number" min="0" step="0.01"></div>
+      <div><label>Cash Paid (Rs)</label><input id="purCash" type="number" min="0" step="0.01" placeholder="0"></div>
+      <div><label>Date</label><input id="purDate" type="date"></div>
+    </div>
+    <button class="btn green" onclick="doPurchase()">🛒 Purchase Save Karo</button>
+  </div>
+  <div class="card">
+    <h2>📋 Suppliers + Udhaar</h2>
+    <div id="supList"></div>
+  </div>
+  <div class="card">
+    <h2>📝 Purchase History</h2>
+    <p class="muted">Purchase delete karo to uski qty Raw Stock se wapis kam ho jayegi.</p>
+    <div id="purList"></div>
+  </div>
+</section>
+
+<!-- ============ SETTINGS ============ -->
+<section id="settings">
+  <div class="card">
+    <h2>⚙️ Settings — Login aur Fingerprint</h2>
+    <div id="settingsMsg" class="msg"></div>
+    <h3>Username / Password Badlo</h3>
+    <label>Current Password *</label><input id="chCurPass" type="password">
+    <label>Naya Username (khali chhoro to wahi rahega)</label><input id="chUser" placeholder="Naya username">
+    <label>Naya Password (min 4, khali chhoro to wahi rahega)</label><input id="chPass" type="password">
+    <button class="btn" onclick="changeLogin()">💾 Username / Password Badlo</button>
+    <h3 style="margin-top:16px">Fingerprint Lock</h3>
+    <label class="fp-row"><input id="fpToggle" type="checkbox" onchange="onFpToggle()"> Fingerprint lock ON karo</label>
+    <p class="muted" id="fpMsg"></p>
+    <p class="muted">Note: Fingerprint ON ho to app dobara khulne par khud andar NAHI jayega — fingerprint ya password se login karna hoga.</p>
+    <button class="btn red" onclick="doLogout()">🚪 Logout Karo</button>
+  </div>
+
+  <div class="card">
+    <h2>☁️ Firebase Config — Live Sync</h2>
+    <p class="muted">Firebase project <b>food-factory</b> ki 6 values yahan paste karo. Google password kabhi yahan mat likho — sirf ye 6 values. Config save hote hi dobara APK build ki zaroorat nahi.</p>
+    <div id="fbMsg" class="msg"></div>
+    <label>apiKey *</label><input id="fbApiKey" placeholder="AIza...">
+    <label>authDomain *</label><input id="fbAuthDomain" placeholder="food-factory.firebaseapp.com">
+    <label>projectId *</label><input id="fbProjectId" placeholder="food-factory">
+    <label>storageBucket *</label><input id="fbStorageBucket" placeholder="food-factory.appspot.com">
+    <label>messagingSenderId *</label><input id="fbSenderId" placeholder="123456789012">
+    <label>appId *</label><input id="fbAppId" placeholder="1:123...:web:...">
+    <button class="btn" onclick="saveFbConfig()">💾 Firebase Config Save Karo</button>
+    <button class="btn green" onclick="testFbConnection()">🔌 Test Connection</button>
+    <p class="muted" id="fbStatusLine">Firebase config nahi hai.</p>
+  </div>
+</section>
+
+<!-- ============ BACKUP ============ -->
+<section id="backup">
+  <div class="card">
+    <h2>💾 Backup / Restore</h2>
+    <p class="muted">Saara data (recipes, raw, finished, branches, production, dispatch, return, sales, orders, expenses, investors, employees, salaries, suppliers, purchases, waste, closings) ek JSON file mein save hota hai.</p>
+    <button class="btn green" onclick="exportBackup()">⬇️ Export JSON (Backup Lo)</button>
+    <label style="margin-top:14px">Import JSON File</label>
+    <input id="importFile" type="file" accept=".json,application/json">
+    <button class="btn" onclick="importBackup()">⬆️ Import Karo (Replace)</button>
+    <button class="btn red" onclick="clearAll()">🗑️ Saara Data Delete Karo</button>
+    <p class="muted" style="margin-top:8px">⚠️ Import aur Delete se purana data <b>khatam</b> ho jayega. Pehle Export kar lo.</p>
+    <p class="muted">Recipe photos backup JSON ko bara kar deti hain — photo wali recipes zyada hon to backup file badi hogi.</p>
+  </div>
+  <div class="card">
+    <h2>🔄 Child POS — Dispatch Export / Sales Import</h2>
+    <p class="muted">Step 1: Dispatch export karke Child POS ko do. Step 2: Child ki Sales Export file yahan import karo — sale dobara count nahi hogi (dedupe by saleId).</p>
+    <div id="childSyncMsg" class="msg"></div>
+    <label>Dispatch Export — Branch</label>
+    <select id="dispExportBranch"><option value="">All Branches</option></select>
+    <button class="btn" onclick="exportDispatches()">⬇️ Dispatch Export JSON (Child ke liye)</button>
+    <label style="margin-top:14px">Child Sales Export File Import Karo</label>
+    <input id="childSalesFile" type="file" accept=".json,application/json">
+    <button class="btn green" onclick="importChildSales()">⬆️ Child Sales Import Karo</button>
+    <label style="margin-top:14px">Child Orders File Import Karo</label>
+    <input id="childOrdersFile" type="file" accept=".json,application/json">
+    <button class="btn green" onclick="importOrdersFile()">⬆️ Orders Import Karo</button>
+    <button class="btn" onclick="syncNow()">🔄 Sync Now (Firebase)</button>
+  </div>
+</section>
+</div>
+
+<script>
+/* ===== PURE LOGIC (testable, no DOM/IDB) ===== */
+function uid(){ return 'id-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,8); }
+function todayStr(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function norm(s){ return String(s||'').trim().toLowerCase(); }
+function variantOf(r){ return (r && r.variant) || 'Medium'; }
+function packetOf(r){ return (r && r.packet) || 'Medium Packet'; }
+function rkey(recipe){ return (recipe && recipe.id) ? recipe.id : 'item:'+norm(recipe && (recipe.name||recipe.item) || ''); }
+function rkeyFromRec(rec){ return (rec && rec.recipeId) ? rec.recipeId : 'item:'+norm(rec && (rec.item||'') || ''); }
+function recipeLabel(r){ return (r.name||r.item||'')+' — '+variantOf(r)+' ('+packetOf(r)+')'; }
+function thumbHtml(photo){ return photo ? '<img class="thumb" src="'+photo+'">' : ''; }
+/* "1 kg" -> {num:1, unit:"kg"} ; "500 g" -> {num:500,unit:"g"} ; "2 dozen" -> {num:2,unit:"dozen"} ; "1.5" -> {num:1.5,unit:""} */
+function parseQtyText(txt){
+  var t = String(txt||'').trim().replace(',','.');
+  if(!t) return null;
+  var m = t.match(/^(\d+(?:\.\d+)?)\s*(.*)$/);
+  if(!m) return null;
+  return { num: parseFloat(m[1]), unit: (m[2]||'').trim().toLowerCase() };
+}
+/* recipe needs for produceQty: need = parsed.num * produceQty / batchQty */
+function calcNeeds(recipe, produceQty){
+  var out = [];
+  (recipe.ingredients||[]).forEach(function(ing){
+    if(!ing.name || !String(ing.name).trim()) return;
+    var p = parseQtyText(ing.qtyText);
+    if(!p) return;
+    out.push({ name: ing.name.trim(), qty: p.num * produceQty / recipe.batchQty, unit: p.unit });
+  });
+  return out;
+}
+/* Check raw stock (array of {name, qty}) against needs. Returns {ok, shorts:[{name, need, have, unit}]} */
+function checkProduction(recipe, rawList, produceQty){
+  var needs = calcNeeds(recipe, produceQty), shorts = [];
+  needs.forEach(function(n){
+    var r = rawList.find(function(x){ return norm(x.name)===norm(n.name); });
+    var have = r ? r.qty : 0;
+    if(!r || have + 1e-9 < n.qty) shorts.push({ name:n.name, need:Math.round(n.qty*100)/100, have:have, unit:n.unit });
+  });
+  return { ok: shorts.length===0, shorts: shorts, needs: needs };
+}
+/* Pure state transitions (state = {raw:[], finished:{}, branchStock:{}, returned:{}}) */
+function applyProduction(state, recipe, produceQty){
+  var chk = checkProduction(recipe, state.raw, produceQty);
+  if(!chk.ok) return { ok:false, shorts: chk.shorts };
+  chk.needs.forEach(function(n){
+    var r = state.raw.find(function(x){ return norm(x.name)===norm(n.name); });
+    r.qty = Math.round((r.qty - n.qty)*100)/100;
+  });
+  var k = rkey(recipe);
+  state.finished[k] = state.finished[k] || { item: recipe.name, recipeId: recipe.id||'', variant: variantOf(recipe), packet: packetOf(recipe), photo: recipe.photo||'', qty: 0 };
+  state.finished[k].item = recipe.name; state.finished[k].recipeId = recipe.id||'';
+  state.finished[k].variant = variantOf(recipe); state.finished[k].packet = packetOf(recipe); state.finished[k].photo = recipe.photo||'';
+  state.finished[k].qty = Math.round((state.finished[k].qty + produceQty)*100)/100;
+  return { ok:true, needs: chk.needs };
+}
+function applyDispatch(state, branchId, key, qty, meta){
+  meta = meta || {};
+  var have = state.finished[key] ? state.finished[key].qty : 0;
+  if(have + 1e-9 < qty) return { ok:false, msg:'Finished stock kam hai. Available: '+have+', manga: '+qty };
+  state.finished[key].qty = Math.round((have - qty)*100)/100;
+  var bk = branchId + '|' + key;
+  state.branchStock[bk] = state.branchStock[bk] || { branchId: branchId, item: meta.item||'', recipeId: meta.recipeId||key, variant: meta.variant||'Medium', packet: meta.packet||'Medium Packet', photo: meta.photo||'', qty: 0 };
+  state.branchStock[bk].item = meta.item||state.branchStock[bk].item; state.branchStock[bk].recipeId = meta.recipeId||key;
+  state.branchStock[bk].variant = meta.variant||state.branchStock[bk].variant; state.branchStock[bk].packet = meta.packet||state.branchStock[bk].packet; state.branchStock[bk].photo = meta.photo||state.branchStock[bk].photo;
+  state.branchStock[bk].qty = Math.round((state.branchStock[bk].qty + qty)*100)/100;
+  return { ok:true };
+}
+function applyReturn(state, branchId, key, qty, meta){
+  meta = meta || {};
+  var bk = branchId + '|' + key;
+  var have = state.branchStock[bk] ? state.branchStock[bk].qty : 0;
+  if(have + 1e-9 < qty) return { ok:false, msg:'Branch stock kam hai. Available: '+have+', manga: '+qty };
+  state.branchStock[bk].qty = Math.round((have - qty)*100)/100;
+  var k = key;
+  state.returned[k] = state.returned[k] || { item: meta.item||'', recipeId: meta.recipeId||key, variant: meta.variant||'Medium', packet: meta.packet||'Medium Packet', qty: 0 };
+  state.returned[k].item = meta.item||state.returned[k].item;
+  state.returned[k].qty = Math.round((state.returned[k].qty + qty)*100)/100;
+  return { ok:true };
+}
+function applySale(state, branchId, key, qty, meta){
+  var bk = branchId + '|' + key;
+  var have = state.branchStock[bk] ? state.branchStock[bk].qty : 0;
+  if(have + 1e-9 < qty) return { ok:false, msg:'Branch stock kam hai. Available: '+have+', manga: '+qty };
+  state.branchStock[bk].qty = Math.round((have - qty)*100)/100;
+  return { ok:true };
+}
+/* Fixed branch ids — Parent aur Child dono yahi ids use karte hain, taake Export/Import match kare */
+var SEED_BRANCHES=[
+  {id:'branch-1', name:'Branch 1', city:'', phone:''},
+  {id:'branch-2', name:'Branch 2', city:'', phone:''},
+  {id:'branch-3', name:'Branch 3', city:'', phone:''},
+  {id:'branch-4', name:'Branch 4', city:'', phone:''},
+  {id:'branch-5', name:'Branch 5', city:'', phone:''}
+];
+/* Child ke liye dispatch export data (pure, testable) */
+function buildDispatchExportData(dispatches, recipes, branches, branchFilter){
+  var byId={}; (recipes||[]).forEach(function(x){ byId[x.id]=x; });
+  var byName={}; (recipes||[]).forEach(function(x){ if(!byName[norm(x.name)]) byName[norm(x.name)]=x; });
+  var bname=function(id){ var b=(branches||[]).find(function(x){return x.id===id;}); return b?b.name:id; };
+  var list=(dispatches||[]).filter(function(d){ return !branchFilter || d.branchId===branchFilter; })
+    .map(function(d){
+      var r = (d.recipeId && byId[d.recipeId]) || byName[norm(d.item)] || null;
+      return { dispatchId:d.id, branchId:d.branchId, branchName:bname(d.branchId), recipeId: d.recipeId || (r?r.id:''), item:d.item, variant: d.variant || (r?variantOf(r):'Medium'), packet: d.packet || (r?packetOf(r):'Medium Packet'), photo: d.photo || (r?(r.photo||''):'') , qty:d.qty, salePrice: r ? (r.price||0) : 0, date:d.date };
+    });
+  return { app:'FoodFactoryPOS-Dispatch', exportedAt:new Date().toISOString(), dispatches:list };
+}
+/* Child import dedupe (pure, testable): returns {newSales, skippedSales, newReturns, skippedReturns} */
+function dedupeChildImport(existingSales, existingReturns, incomingSales, incomingReturns){
+  var sIds={}; (existingSales||[]).forEach(function(s){ sIds[s.saleId||s.id]=1; });
+  var rIds={}; (existingReturns||[]).forEach(function(r){ rIds[r.returnId||r.id]=1; });
+  var newSales=[], skippedSales=0, newReturns=[], skippedReturns=0, seenS={}, seenR={};
+  (incomingSales||[]).forEach(function(s){ var k=s.saleId||s.id; if(!k || sIds[k] || seenS[k]){ skippedSales++; } else { seenS[k]=1; newSales.push(s); } });
+  (incomingReturns||[]).forEach(function(r){ var k=r.returnId||r.id; if(!k || rIds[k] || seenR[k]){ skippedReturns++; } else { seenR[k]=1; newReturns.push(r); } });
+  return { newSales:newSales, skippedSales:skippedSales, newReturns:newReturns, skippedReturns:skippedReturns };
+}
+/* Bacha = Bheja - Wapis - Bika (per branch, from record lists) */
+function branchSummary(branchId, dispatches, returns, sales){
+  var bheja=0, wapis=0, bika=0;
+  dispatches.forEach(function(d){ if(d.branchId===branchId) bheja+=d.qty; });
+  returns.forEach(function(r){ if(r.branchId===branchId) wapis+=r.qty; });
+  sales.forEach(function(s){ if(s.branchId===branchId) bika+=s.qty; });
+  return { bheja: bheja, wapis: wapis, bika: bika, bacha: Math.round((bheja-wapis-bika)*100)/100 };
+}
+
+/* ===== v4 BUSINESS LOGIC (pure, testable) ===== */
+function r2(n){ return Math.round((+n||0)*100)/100; }
+/* Raw cost per unit (Rs) — naam case-insensitive match; raw na mile to 0 */
+function rawCostPerUnit(name, rawList){
+  var r=(rawList||[]).find(function(x){ return norm(x.name)===norm(name); });
+  return r ? (+r.cost||0) : 0;
+}
+/* Recipe ki cost per unit: ingredient qtys PER BATCH hain, is liye total batch cost / batchQty */
+function recipeCostPerUnit(recipe, rawList){
+  if(!recipe) return 0;
+  var batch=+recipe.batchQty||1, total=0;
+  (recipe.ingredients||[]).forEach(function(ing){
+    if(!ing.name || !String(ing.name).trim()) return;
+    var p=parseQtyText(ing.qtyText); if(!p) return;
+    total += p.num * rawCostPerUnit(ing.name, rawList);
+  });
+  return r2(total/batch);
+}
+function resolveRecipeForRecord(rec, recipes){
+  if(!rec) return null;
+  if(rec.recipeId){ var byId=(recipes||[]).find(function(r){ return r.id===rec.recipeId; }); if(byId) return byId; }
+  var byName=(recipes||[]).filter(function(r){ return norm(r.name)===norm(rec.item||''); });
+  if(!byName.length) return null;
+  var byVar=byName.find(function(r){ return variantOf(r)===(rec.variant||'Medium'); });
+  return byVar||byName[0];
+}
+function recordCostPerUnit(rec, recipes, rawList){
+  var r=resolveRecipeForRecord(rec, recipes);
+  return r ? recipeCostPerUnit(r, rawList) : 0;
+}
+function inDateRange(date, from, to){ if(from && date<from) return false; if(to && date>to) return false; return true; }
+/* Profit & Loss — sales amount net (discount ke baad) mana jata hai */
+function computePL(o){
+  o=o||{};
+  var sales=o.sales||[], returns=o.returns||[], expenses=o.expenses||[], salaries=o.salaries||[], waste=o.waste||[];
+  var recipes=o.recipes||[], rawList=o.rawList||[], from=o.from||'', to=o.to||'', branchId=o.branchId||'';
+  var salesNet=0, gross=0, returnsValue=0, expOn=0, expOff=0, salariesPaid=0, wasteValue=0;
+  var perItem={}, perBranch={};
+  sales.forEach(function(s){
+    if(!inDateRange(s.date||'', from, to)) return;
+    if(branchId && s.branchId!==branchId) return;
+    var cost=recordCostPerUnit(s, recipes, rawList);
+    var r=resolveRecipeForRecord(s, recipes);
+    var unitPrice = r ? (+r.price||0) : (s.qty ? (+s.amount||0)/s.qty : 0);
+    var g=r2(s.qty*(unitPrice-cost));
+    salesNet=r2(salesNet+(+s.amount||0)); gross=r2(gross+g);
+    var ik=(s.item||'')+'|'+(s.variant||'Medium');
+    perItem[ik]=perItem[ik]||{item:s.item||'', variant:s.variant||'Medium', qty:0, salesNet:0, gross:0};
+    perItem[ik].qty=r2(perItem[ik].qty+s.qty); perItem[ik].salesNet=r2(perItem[ik].salesNet+(+s.amount||0)); perItem[ik].gross=r2(perItem[ik].gross+g);
+    var bk=s.branchId||'MAIN';
+    perBranch[bk]=perBranch[bk]||{branchId:bk, salesNet:0, gross:0, returnsValue:0};
+    perBranch[bk].salesNet=r2(perBranch[bk].salesNet+(+s.amount||0)); perBranch[bk].gross=r2(perBranch[bk].gross+g);
+  });
+  returns.forEach(function(rt){
+    if(!inDateRange(rt.date||'', from, to)) return;
+    if(branchId && rt.branchId!==branchId) return;
+    var v=r2(rt.qty*recordCostPerUnit(rt, recipes, rawList));
+    returnsValue=r2(returnsValue+v);
+    var bk=rt.branchId||'MAIN';
+    perBranch[bk]=perBranch[bk]||{branchId:bk, salesNet:0, gross:0, returnsValue:0};
+    perBranch[bk].returnsValue=r2(perBranch[bk].returnsValue+v);
+  });
+  expenses.forEach(function(e){
+    if(!inDateRange(e.date||'', from, to)) return;
+    if(e.profitSubtract===false) expOff=r2(expOff+(+e.amount||0)); else expOn=r2(expOn+(+e.amount||0));
+  });
+  salaries.forEach(function(s){
+    if(s.advance) return; /* advance agle mahine ki payable se kat-ta hai, is mahine ka kharcha nahi */
+    var d=s.date||((s.month||'')+'-01');
+    if(!inDateRange(d, from, to)) return;
+    salariesPaid=r2(salariesPaid+(+s.amount||0));
+  });
+  waste.forEach(function(w){
+    if(!inDateRange(w.date||'', from, to)) return;
+    wasteValue=r2(wasteValue + w.qty*recordCostPerUnit(w, recipes, rawList));
+  });
+  var net=r2(gross-returnsValue-expOn-salariesPaid-wasteValue);
+  Object.keys(perBranch).forEach(function(k){ perBranch[k].net=r2(perBranch[k].gross-perBranch[k].returnsValue); });
+  return { salesNet:salesNet, grossProfit:gross, returnsValue:returnsValue, expOn:expOn, expOff:expOff, salariesPaid:salariesPaid, wasteValue:wasteValue, netProfit:net, perItem:Object.keys(perItem).map(function(k){return perItem[k];}), perBranch:Object.keys(perBranch).map(function(k){return perBranch[k];}) };
+}
+/* Investors — share sirf jab Net Profit > 0 */
+function investorShares(netProfit, investors){
+  var total=(investors||[]).reduce(function(a,x){ return a+(+x.investment||0); }, 0);
+  var rows=(investors||[]).map(function(inv){
+    var ratio=+inv.ratio||0;
+    var share = netProfit>0 ? r2(netProfit*ratio/100) : 0;
+    return { id:inv.id, name:inv.name, investment:+inv.investment||0, ratio:ratio, share:share };
+  });
+  var sumShares=rows.reduce(function(a,x){ return a+x.share; }, 0);
+  return { totalInvestment:total, rows:rows, totalShares:r2(sumShares), shopkeeper:r2(netProfit-sumShares), loss: netProfit<=0 };
+}
+/* Salaries */
+function prevMonthStr(m){
+  var p=String(m||'').split('-'); if(p.length<2) return '';
+  var y=+p[0], mo=+p[1]-1; if(mo===0){ y--; mo=12; }
+  return y+'-'+String(mo).padStart(2,'0');
+}
+function salaryPaidInMonth(empId, month, salaries){
+  return r2((salaries||[]).filter(function(s){ return s.employeeId===empId && s.month===month && !s.advance; }).reduce(function(a,s){ return a+(+s.amount||0); }, 0));
+}
+function salaryAdvanceCredit(empId, month, salaries){
+  var prev=prevMonthStr(month);
+  return r2((salaries||[]).filter(function(s){ return s.employeeId===empId && s.month===prev && s.advance; }).reduce(function(a,s){ return a+(+s.amount||0); }, 0));
+}
+function salaryRemaining(emp, month, salaries){
+  return r2((+emp.monthlySalary||0) - salaryPaidInMonth(emp.id, month, salaries) - salaryAdvanceCredit(emp.id, month, salaries));
+}
+/* Suppliers */
+function supplierTotals(supplierId, purchases){
+  var list=(purchases||[]).filter(function(p){ return p.supplierId===supplierId; });
+  var total=r2(list.reduce(function(a,p){ return a+(+p.qty||0)*(+p.costPerUnit||0); }, 0));
+  var paid=r2(list.reduce(function(a,p){ return a+(+p.cashPaid||0); }, 0));
+  return { total:total, paid:paid, remaining:r2(total-paid) };
+}
+/* Stock valuation (cost par) */
+function stockValuation(finished, recipes, rawList, raw){
+  var finVal=r2((finished||[]).reduce(function(a,f){ return a+(+f.qty||0)*recordCostPerUnit(f, recipes, rawList); }, 0));
+  var rawVal=r2((raw||[]).reduce(function(a,x){ return a+(+x.qty||0)*(+x.cost||0); }, 0));
+  return { finishedValue:finVal, rawValue:rawVal, total:r2(finVal+rawVal) };
+}
+/* Daily closing totals (pure) — cash in hand = sales cash − expenses − salaries paid */
+function dailyClosingTotals(date, d){
+  d=d||{};
+  var sumDate=function(arr, f){ return r2((arr||[]).filter(function(x){ return (x.date||'')===date; }).reduce(function(a,x){ return a+(f?f(x):(+x.qty||0)); }, 0)); };
+  var sales=sumDate(d.sales, function(x){ return +x.amount||0; });
+  var discount=sumDate(d.sales, function(x){ return +x.discount||0; });
+  var expAll=sumDate(d.expenses, function(x){ return +x.amount||0; });
+  var salPaid=r2((d.salaries||[]).filter(function(x){ return (x.date||'')===date && !x.advance; }).reduce(function(a,x){ return a+(+x.amount||0); }, 0));
+  var pl=computePL({ sales:d.sales||[], returns:d.returns||[], expenses:d.expenses||[], salaries:d.salaries||[], waste:d.waste||[], recipes:d.recipes||[], rawList:d.rawList||[], from:date, to:date });
+  return { date:date, sales:sales, discount:discount, returnsQty:sumDate(d.returns), productionQty:sumDate(d.productions), dispatchQty:sumDate(d.dispatches), expenses:expAll, salariesPaid:salPaid, cashInHand:r2(sales-expAll-salPaid), netProfit:pl.netProfit };
+}
+/* Waste — finished stock se kam karo (pure state transition, applySale jaisa) */
+function applyWaste(state, key, qty){
+  var have=state.finished[key] ? state.finished[key].qty : 0;
+  if(have+1e-9 < qty) return { ok:false, msg:'Finished stock kam hai. Available: '+have+', manga: '+qty };
+  state.finished[key].qty=Math.round((have-qty)*100)/100;
+  return { ok:true };
+}
+
+
+/* ===== INDEXEDDB LAYER ===== */
+var DB_NAME='FoodFactoryPOS', DB_VER=4, db=null;
+var STORES=['recipes','raw','finished','branches','branchStock','returned','productions','dispatches','returns','sales','orders','settings','expenses','investors','employees','salaries','suppliers','purchases','waste','closings'];
+function openDB(){
+  return new Promise(function(res, rej){
+    var req = indexedDB.open(DB_NAME, DB_VER);
+    req.onupgradeneeded = function(e){
+      var d = e.target.result;
+      STORES.forEach(function(s){ if(!d.objectStoreNames.contains(s)) d.createObjectStore(s, {keyPath: s==='settings' ? 'key' : 'id'}); });
+    };
+    req.onsuccess = function(e){ db=e.target.result; res(db); };
+    req.onerror = function(e){ rej(e.target.error); };
+  });
+}
+function tx(store, mode, fn){
+  return new Promise(function(res, rej){
+    var t = db.transaction(store, mode), s = t.objectStore(store), r = fn(s);
+    if(r && r.onsuccess !== undefined){ r.onsuccess=function(e){res(e.target.result);}; r.onerror=function(e){rej(e.target.error);}; }
+    else { t.oncomplete=function(){res(true);}; t.onerror=function(e){rej(e.target.error);}; }
+  });
+}
+function getAll(store){ return new Promise(function(res, rej){ var t=db.transaction(store,'readonly'), s=t.objectStore(store), r=s.getAll(); r.onsuccess=function(e){res(e.target.result||[]);}; r.onerror=function(e){rej(e.target.error);}; }); }
+function putRec(store, rec){ return tx(store,'readwrite', function(s){ return s.put(rec); }); }
+function delRec(store, id){ return tx(store,'readwrite', function(s){ return s.delete(id); }); }
+function clearStore(store){ return tx(store,'readwrite', function(s){ return s.clear(); }); }
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function showMsg(id, text, ok){ var el=document.getElementById(id); el.textContent=text; el.className='msg '+(ok?'ok':'err'); setTimeout(function(){ el.className='msg'; el.textContent=''; }, 6000); }
+function showTab(name, btn){
+  document.querySelectorAll('section').forEach(function(s){ s.classList.remove('active'); });
+  document.getElementById(name).classList.add('active');
+  document.querySelectorAll('nav button').forEach(function(b){ b.classList.remove('active'); });
+  if(btn) btn.classList.add('active');
+  if(name==='dashboard') renderDashboard();
+  if(name==='recipe') renderRecipes();
+  if(name==='tayyari') renderTayyari();
+  if(name==='branches') renderBranches();
+  if(name==='raw') renderRaw();
+  if(name==='reports') renderReports();
+  if(name==='hisaab') renderHisaab();
+  if(name==='investors') renderInvestors();
+  if(name==='salaries') renderSalaries();
+  if(name==='expenses') renderExpenses();
+  if(name==='suppliers') renderSuppliers();
+  if(name==='settings'){ refreshFpSettings(); loadFbConfigForm(); }
+}
+
+/* ===== LOGIN / AUTH ===== */
+function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+function lsRemove(k){ try{ localStorage.removeItem(k); }catch(e){} }
+async function getSetting(key){ var rows=await getAll('settings'); var r=rows.find(function(x){return x.key===key;}); return r?r.value:null; }
+async function setSetting(key, value){ await putRec('settings', {key:key, value:value}); }
+async function hashPassword(pw){
+  try{
+    if(window.crypto && crypto.subtle && crypto.subtle.digest){
+      var buf=await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pw));
+      return Array.from(new Uint8Array(buf)).map(function(b){ return b.toString(16).padStart(2,'0'); }).join('');
+    }
+  }catch(e){}
+  var h=5381; for(var i=0;i<pw.length;i++){ h=((h<<5)+h+pw.charCodeAt(i))>>>0; }
+  return 'fb-'+h.toString(16)+'-'+pw.length;
+}
+function showAuthScreen(mode){
+  document.getElementById('authScreen').style.display='block';
+  document.getElementById('appWrap').style.display='none';
+  document.getElementById('setupBox').style.display = mode==='setup' ? 'block' : 'none';
+  document.getElementById('loginBox').style.display = mode==='login' ? 'block' : 'none';
+  if(mode==='login'){
+    getSetting('fpEnabled').then(function(en){
+      var btn=document.getElementById('fpLoginBtn');
+      btn.style.display = en ? 'block' : 'none';
+      document.getElementById('fpLoginNote').textContent = en ? 'Fingerprint lock ON hai — fingerprint ya password se login karo.' : '';
+    });
+  }
+}
+async function enterApp(){
+  document.getElementById('authScreen').style.display='none';
+  document.getElementById('appWrap').style.display='block';
+  renderDashboard(); renderRecipes(); renderTayyari(); renderBranches(); renderRaw(); renderHisaab(); renderInvestors(); renderSalaries(); renderExpenses(); renderSuppliers();
+  refreshFpSettings();
+  loadFbConfigForm();
+  syncNow({silent:true}); wireLiveSync(); // v4.1: khulte hi pull + har 30s polling
+}
+async function doSetup(){
+  var user=document.getElementById('suUser').value.trim();
+  var p1=document.getElementById('suPass').value;
+  var p2=document.getElementById('suPass2').value;
+  if(!user){ showMsg('setupMsg','Username likho.',false); return; }
+  if(!p1 || p1.length<4){ showMsg('setupMsg','Password min 4 characters ka ho.',false); return; }
+  if(p1!==p2){ showMsg('setupMsg','Dono password same nahi hain.',false); return; }
+  var hash=await hashPassword(p1);
+  await setSetting('auth', { username:user, passHash:hash, createdAt:new Date().toISOString() });
+  await setSetting('fpEnabled', false);
+  showMsg('setupMsg','Login ban gaya: '+user+' — ab login karo.',true);
+  document.getElementById('liUser').value=user;
+  document.getElementById('liPass').value='';
+  setTimeout(function(){ showAuthScreen('login'); }, 600);
+}
+async function doLogin(){
+  var user=document.getElementById('liUser').value.trim();
+  var pass=document.getElementById('liPass').value;
+  var auth=await getSetting('auth');
+  if(!auth){ showMsg('loginMsg','Pehle login banao (setup).',false); return; }
+  var hash=await hashPassword(pass);
+  if(user!==auth.username || hash!==auth.passHash){ showMsg('loginMsg','❌ Galat username ya password.',false); return; }
+  if(document.getElementById('liRemember').checked) lsSet('ff_parent_remember', user); else lsRemove('ff_parent_remember');
+  enterApp();
+}
+async function doLogout(){
+  lsRemove('ff_parent_remember');
+  document.getElementById('liPass').value='';
+  showAuthScreen('login');
+}
+async function changeLogin(){
+  var cur=document.getElementById('chCurPass').value;
+  var nu=document.getElementById('chUser').value.trim();
+  var np=document.getElementById('chPass').value;
+  var auth=await getSetting('auth');
+  if(!auth){ showMsg('settingsMsg','Login abhi bana nahi.',false); return; }
+  var hash=await hashPassword(cur);
+  if(hash!==auth.passHash){ showMsg('settingsMsg','❌ Current password galat hai.',false); return; }
+  if(np && np.length<4){ showMsg('settingsMsg','Naya password min 4 characters ka ho.',false); return; }
+  if(nu) auth.username=nu;
+  if(np) auth.passHash=await hashPassword(np);
+  await setSetting('auth', auth);
+  lsRemove('ff_parent_remember');
+  showMsg('settingsMsg','✅ Username / Password badal gaya. Agli dafa naye se login karo.',true);
+  document.getElementById('chCurPass').value=''; document.getElementById('chUser').value=''; document.getElementById('chPass').value='';
+}
+
+/* ===== FINGERPRINT v3 — Capacitor Native Biometric (APK) pehle, WebAuthn fallback, password aakhri =====
+   v2 sirf WebAuthn use karta tha — Android WebView (APK) me PublicKeyCredential aksar nahi milta,
+   is liye toggle revert ho jata tha. v3: NativeBiometric plugin ho to usi se verify hota hai. */
+function bioMethodSync(){
+  if(typeof window!=='undefined' && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.NativeBiometric) return 'native';
+  if(fpSupported()) return 'webauthn';
+  return null;
+}
+async function bioAvailable(){
+  try{
+    var NB=(typeof window!=='undefined' && window.Capacitor && window.Capacitor.Plugins) ? window.Capacitor.Plugins.NativeBiometric : null;
+    if(NB && typeof NB.isAvailable==='function'){
+      var r=await NB.isAvailable();
+      if(r && r.isAvailable) return 'native';
+    } else if(NB){ return 'native'; }
+  }catch(e){}
+  if(fpSupported()) return 'webauthn';
+  return null;
+}
+async function bioVerify(method){
+  method=method||await bioAvailable();
+  var NB=(typeof window!=='undefined' && window.Capacitor && window.Capacitor.Plugins) ? window.Capacitor.Plugins.NativeBiometric : null;
+  if(method==='native' && NB && typeof NB.verifyIdentity==='function'){
+    await NB.verifyIdentity({reason:'Food Factory POS kholo', title:'Fingerprint Login', subtitle:'Apni ungli se verify karo'});
+    return true;
+  }
+  if(fpSupported()){
+    var credId=await getSetting('fpCredId');
+    if(!credId) throw new Error('no-cred');
+    var challenge=new Uint8Array(32); crypto.getRandomValues(challenge);
+    await navigator.credentials.get({ publicKey:{
+      challenge: challenge,
+      allowCredentials: [{ type:'public-key', id: b64urlToBuf(credId) }],
+      userVerification:'required', timeout: 60000
+    }});
+    return true;
+  }
+  throw new Error('no-biometric');
+}
+function fpSupported(){
+  return !!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.create && navigator.credentials.get);
+}
+function b64url(buf){
+  var bytes=new Uint8Array(buf), s='';
+  for(var i=0;i<bytes.length;i++) s+=String.fromCharCode(bytes[i]);
+  return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+function b64urlToBuf(s){
+  s=s.replace(/-/g,'+').replace(/_/g,'/');
+  while(s.length%4) s+='=';
+  var bin=atob(s), buf=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++) buf[i]=bin.charCodeAt(i);
+  return buf.buffer;
+}
+async function refreshFpSettings(){
+  var en=await getSetting('fpEnabled');
+  var method=await getSetting('fpMethod');
+  var t=document.getElementById('fpToggle'); if(!t) return;
+  var avail=await bioAvailable();
+  /* Display-only: stored fpEnabled yahan overwrite NAHI hota — APK me NativeBiometric
+     milte hi toggle phir ON dikhega. */
+  t.checked = !!(en && avail);
+  var msg=document.getElementById('fpMsg');
+  if(!avail) msg.textContent='Is device par fingerprint nahi mila — password se khulega.';
+  else if(en) msg.textContent='Fingerprint lock ON hai ('+(method==='native'?'APK fingerprint':'browser fingerprint')+') — dobara khulne par fingerprint ya password se login hoga.';
+  else msg.textContent='Fingerprint is device par available hai ('+(avail==='native'?'APK fingerprint':'browser fingerprint')+'). ON karo to register hoga.';
+}
+async function onFpToggle(){
+  var t=document.getElementById('fpToggle');
+  var msg=document.getElementById('fpMsg');
+  if(!t.checked){
+    /* OFF foran save hota hai */
+    await setSetting('fpEnabled', false);
+    msg.textContent='Fingerprint lock OFF — save ho gaya.';
+    return;
+  }
+  /* ON karte hi check: koi biometric method hai ya nahi */
+  var avail=await bioAvailable();
+  if(!avail){
+    t.checked=false;
+    await setSetting('fpEnabled', false);
+    msg.textContent='Is device par fingerprint nahi mila — password se khulega';
+    return;
+  }
+  try{
+    if(avail==='native'){
+      /* APK: Native Biometric se ek dafa verify karo — register ho gaya */
+      await bioVerify('native');
+      await setSetting('fpMethod', 'native');
+    } else {
+      /* Browser fallback: WebAuthn register (v2 wala flow) */
+      var auth=await getSetting('auth');
+      var challenge=new Uint8Array(32); crypto.getRandomValues(challenge);
+      var userId=new TextEncoder().encode(auth?auth.username:'user');
+      var cred=await navigator.credentials.create({ publicKey:{
+        challenge: challenge,
+        rp: { name:'Food Factory POS' },
+        user: { id: userId, name: auth?auth.username:'user', displayName: auth?auth.username:'user' },
+        pubKeyCredParams: [{type:'public-key', alg:-7}],
+        authenticatorSelection: { userVerification:'required', authenticatorAttachment:'platform' },
+        timeout: 60000, attestation:'none'
+      }});
+      await setSetting('fpCredId', b64url(cred.rawId));
+      await setSetting('fpMethod', 'webauthn');
+    }
+    /* Method available tha aur verify ho gaya — ON foran save, kabhi khamoshi se revert nahi */
+    await setSetting('fpEnabled', true);
+    t.checked=true;
+    msg.textContent='✅ Fingerprint lock ON — save ho gaya.';
+  }catch(e){
+    t.checked=false;
+    await setSetting('fpEnabled', false);
+    msg.textContent='Fingerprint verify nahi hua ('+(e && e.name ? e.name : 'cancel')+') — password se login karo.';
+  }
+}
+async function doFingerprintLogin(){
+  var method=await getSetting('fpMethod');
+  try{
+    await bioVerify(method||undefined);
+    enterApp();
+  }catch(e){
+    /* Cancel/fail → password login screen par hi rehta hai, app khud andar NAHI jata */
+    showMsg('loginMsg','Fingerprint verify nahi hua — password se login karo.',false);
+  }
+}
+/* Legacy migration: purani recipes/finished ko variant/packet/recipeId do */
+async function migrateLegacy(){
+  var recipes=await getAll('recipes');
+  for(var i=0;i<recipes.length;i++){
+    var r=recipes[i], changed=false;
+    if(!r.variant){ r.variant='Medium'; changed=true; }
+    if(!r.packet){ r.packet='Medium Packet'; changed=true; }
+    if(!('photo' in r)){ r.photo=''; changed=true; }
+    if(changed) await putRec('recipes', r);
+  }
+  recipes=await getAll('recipes');
+  var byName={};
+  recipes.forEach(function(r){ var k=norm(r.name); (byName[k]=byName[k]||[]).push(r); });
+  async function migrateStore(store, itemField){
+    var rows=await getAll(store);
+    for(var j=0;j<rows.length;j++){
+      var row=rows[j];
+      if(row.recipeId) continue;
+      var cands=byName[norm(row.item||'')]||[];
+      if(cands.length===1){
+        var c=cands[0];
+        var newId = store==='finished' ? c.id : row.id;
+        if(store==='finished' && row.id!==c.id){ await delRec(store, row.id); }
+        row.recipeId=c.id; row.variant=c.variant; row.packet=c.packet; row.photo=c.photo||'';
+        row.id=newId;
+        await putRec(store, row);
+      } else {
+        if(!row.variant){ row.variant='Medium'; row.packet='Medium Packet'; await putRec(store, row); }
+      }
+    }
+  }
+  await migrateStore('finished');
+  await migrateStore('branchStock');
+  await migrateStore('returned');
+}
+
+/* ===== RECIPE UI ===== */
+var currentPhoto='';
+function resizePhotoFile(file){
+  return new Promise(function(res){
+    var reader=new FileReader();
+    reader.onload=function(){
+      var dataUrl=reader.result;
+      try{
+        var img=new Image();
+        img.onload=function(){
+          try{
+            var max=480, w=img.width, h=img.height;
+            if(w<=max && h<=max){ res(dataUrl); return; }
+            var scale=Math.min(max/w, max/h);
+            var c=document.createElement('canvas');
+            c.width=Math.round(w*scale); c.height=Math.round(h*scale);
+            var ctx=c.getContext('2d'); if(!ctx){ res(dataUrl); return; }
+            ctx.drawImage(img, 0, 0, c.width, c.height);
+            res(c.toDataURL('image/jpeg', 0.85));
+          }catch(e){ res(dataUrl); }
+        };
+        img.onerror=function(){ res(dataUrl); };
+        img.src=dataUrl;
+      }catch(e){ res(dataUrl); }
+    };
+    reader.onerror=function(){ res(''); };
+    reader.readAsDataURL(file);
+  });
+}
+async function onRecipePhotoChange(ev){
+  var f=ev.target.files && ev.target.files[0];
+  if(!f) return;
+  currentPhoto=await resizePhotoFile(f);
+  var pv=document.getElementById('rPhotoPreview');
+  if(currentPhoto){ pv.src=currentPhoto; pv.style.display='inline-block'; } else { pv.style.display='none'; }
+}
+function clearRecipePhoto(){
+  currentPhoto='';
+  var inp=document.getElementById('rPhoto'); if(inp) inp.value='';
+  var pv=document.getElementById('rPhotoPreview'); pv.src=''; pv.style.display='none';
+}
+function buildIngRows(){
+  var box=document.getElementById('ingRows'); box.innerHTML='';
+  for(var i=1;i<=10;i++){
+    var div=document.createElement('div'); div.className='ing-row';
+    div.innerHTML='<span>'+i+'</span><input id="ingName'+i+'" placeholder="Ingredient e.g. Milk"><input id="ingQty'+i+'" placeholder="Miqdar e.g. 1 kg">';
+    box.appendChild(div);
+  }
+}
+function readIngredients(){
+  var arr=[];
+  for(var i=1;i<=10;i++){
+    arr.push({ name: document.getElementById('ingName'+i).value.trim(), qtyText: document.getElementById('ingQty'+i).value.trim() });
+  }
+  return arr;
+}
+function fillIngredients(ings){
+  for(var i=1;i<=10;i++){
+    var g = ings[i-1] || {name:'', qtyText:''};
+    document.getElementById('ingName'+i).value = g.name||'';
+    document.getElementById('ingQty'+i).value = g.qtyText||'';
+  }
+}
+function clearRecipeForm(){
+  document.getElementById('rEditId').value='';
+  document.getElementById('rName').value=''; document.getElementById('rPrice').value=''; document.getElementById('rBatch').value='';
+  document.getElementById('rVariant').value='Medium'; document.getElementById('rPacket').value='Medium Packet';
+  clearRecipePhoto();
+  fillIngredients([]);
+}
+async function saveRecipe(){
+  var name=document.getElementById('rName').value.trim();
+  var unit=document.getElementById('rUnit').value;
+  var price=parseFloat(document.getElementById('rPrice').value)||0;
+  var batch=parseFloat(document.getElementById('rBatch').value);
+  if(!name){ showMsg('recipeMsg','Item ka naam likho.',false); return; }
+  if(!batch || batch<=0){ showMsg('recipeMsg','1 Batch = kitni qty? Sahi number likho (e.g. 10).',false); return; }
+  var variant=document.getElementById('rVariant').value;
+  var packet=document.getElementById('rPacket').value;
+  var ings=readIngredients();
+  var hasAny=ings.some(function(g){ return g.name; });
+  if(!hasAny){ showMsg('recipeMsg','Kam se kam 1 ingredient likho.',false); return; }
+  var editId=document.getElementById('rEditId').value;
+  var id=editId || uid();
+  var all=await getAll('recipes');
+  var dup=all.find(function(x){ return x.id!==id && norm(x.name)===norm(name) && variantOf(x)===variant && packetOf(x)===packet; });
+  if(dup){ showMsg('recipeMsg','Ye size ki recipe pehle se hai: '+name+' — '+variant+' ('+packet+'). Usi ko Edit karo.',false); return; }
+  await putRec('recipes', { id:id, name:name, unit:unit, price:price, batchQty:batch, variant:variant, packet:packet, photo:currentPhoto||'', ingredients:ings });
+  showMsg('recipeMsg','Recipe save ho gayi: '+name,true);
+  clearRecipeForm(); renderRecipes();
+}
+async function renderRecipes(){
+  var list=await getAll('recipes');
+  var rawList=await getAll('raw');
+  var box=document.getElementById('recipeList');
+  if(!list.length){ box.innerHTML='<p class="muted">Abhi koi recipe nahi. Upar se add karo.</p>'; return; }
+  box.innerHTML=list.map(function(r){
+    var lines=(r.ingredients||[]).filter(function(g){return g.name;}).map(function(g){ return '<div>• '+esc(g.name)+' — <b>'+esc(g.qtyText||'')+'</b></div>'; }).join('') || '<div class="muted">Koi ingredient nahi</div>';
+    var cpu=recipeCostPerUnit(r, rawList);
+    var ppu=r2(r.price-cpu);
+    return '<div class="card" style="box-shadow:none;border:1px solid #ddd">'+thumbHtml(r.photo)+'<b>'+esc(r.name)+'</b> <span class="muted">('+esc(r.unit)+' • Rs '+r.price+' • 1 batch = '+r.batchQty+' '+esc(r.unit)+' • '+esc(variantOf(r))+' / '+esc(packetOf(r))+')</span>'
+      +'<div><b>Cost: Rs '+cpu+' / Sale: Rs '+r.price+' / Profit: Rs '+ppu+'</b> <span class="muted">per unit</span></div>'
+      +'<div class="recipe-lines">'+lines+'</div>'
+      +'<button class="btn small" onclick="editRecipe(\''+r.id+'\')">Edit</button>'
+      +'<button class="btn small red" onclick="deleteRecipe(\''+r.id+'\')">Delete</button></div>';
+  }).join('');
+}
+async function editRecipe(id){
+  var list=await getAll('recipes'); var r=list.find(function(x){return x.id===id;}); if(!r) return;
+  document.getElementById('rEditId').value=r.id;
+  document.getElementById('rName').value=r.name; document.getElementById('rUnit').value=r.unit;
+  document.getElementById('rPrice').value=r.price; document.getElementById('rBatch').value=r.batchQty;
+  document.getElementById('rVariant').value=variantOf(r); document.getElementById('rPacket').value=packetOf(r);
+  currentPhoto=r.photo||'';
+  var pv=document.getElementById('rPhotoPreview');
+  if(currentPhoto){ pv.src=currentPhoto; pv.style.display='inline-block'; } else { pv.style.display='none'; }
+  fillIngredients(r.ingredients||[]);
+  window.scrollTo(0,0);
+}
+async function deleteRecipe(id){
+  if(!confirm('Ye recipe delete karni hai?')) return;
+  await delRec('recipes', id); renderRecipes();
+}
+
+/* ===== RAW STOCK UI ===== */
+async function saveRaw(){
+  var name=document.getElementById('rawName').value.trim();
+  var qty=parseFloat(document.getElementById('rawQty').value);
+  var unit=document.getElementById('rawUnit').value;
+  var cost=parseFloat(document.getElementById('rawCost').value)||0;
+  if(!name){ showMsg('rawMsg','Raw material ka naam likho.',false); return; }
+  if(isNaN(qty)){ showMsg('rawMsg','Qty number mein likho.',false); return; }
+  var list=await getAll('raw');
+  var ex=list.find(function(x){ return norm(x.name)===norm(name); });
+  if(ex){ ex.qty=Math.round((ex.qty+qty)*100)/100; ex.unit=unit; ex.cost=cost; await putRec('raw', ex); }
+  else { await putRec('raw', { id:uid(), name:name, qty:qty, unit:unit, cost:cost }); }
+  showMsg('rawMsg','Raw stock save ho gaya: '+name,true);
+  document.getElementById('rawName').value=''; document.getElementById('rawQty').value=''; document.getElementById('rawCost').value='';
+  renderRaw();
+}
+async function renderRaw(){
+  var list=await getAll('raw');
+  var box=document.getElementById('rawList');
+  if(!list.length){ box.innerHTML='<p class="muted">Abhi koi raw stock nahi.</p>'; return; }
+  box.innerHTML='<table><tr><th>Material</th><th>Qty</th><th>Cost</th><th></th></tr>'+list.map(function(r){
+    var low=r.qty<=5;
+    return '<tr><td>'+esc(r.name)+'</td><td class="'+(low?'low':'')+'">'+r.qty+' '+esc(r.unit)+(low?' ⚠️ LOW':'')+'</td><td>Rs '+r.cost+'</td>'
+      +'<td><button class="btn small" onclick="editRawQty(\''+r.id+'\')">Qty Edit</button> <button class="btn small red" onclick="deleteRaw(\''+r.id+'\')">Delete</button></td></tr>';
+  }).join('')+'</table>';
+}
+async function editRawQty(id){
+  var v=prompt('Nayi qty likho:'); if(v===null) return;
+  var q=parseFloat(v); if(isNaN(q)){ alert('Sahi number likho.'); return; }
+  var list=await getAll('raw'); var r=list.find(function(x){return x.id===id;}); if(!r) return;
+  r.qty=q; await putRec('raw', r); renderRaw();
+}
+async function deleteRaw(id){ if(!confirm('Ye raw item delete karni hai?')) return; await delRec('raw', id); renderRaw(); }
+
+/* ===== TAYYARI UI ===== */
+async function renderTayyari(){
+  var recipes=await getAll('recipes');
+  var sel=document.getElementById('pRecipe');
+  sel.innerHTML=recipes.map(function(r){ return '<option value="'+r.id+'">'+esc(recipeLabel(r))+' (1 batch = '+r.batchQty+' '+esc(r.unit)+')</option>'; }).join('') || '<option value="">Pehle Recipe add karo</option>';
+  document.getElementById('pDate').value=todayStr();
+  var prods=await getAll('productions');
+  prods.sort(function(a,b){ return b.date.localeCompare(a.date); });
+  document.getElementById('prodList').innerHTML = prods.length
+    ? '<table><tr><th>Date</th><th>Item</th><th>Size</th><th>Qty</th><th>Sync</th></tr>'+prods.slice(0,20).map(function(p){ return '<tr><td>'+esc(p.date)+'</td><td>'+thumbHtml(p.photo||'')+esc(p.item)+'</td><td>'+esc(variantOf(p))+' / '+esc(packetOf(p))+'</td><td>'+p.qty+'</td><td>'+esc(p.syncStatus)+'</td></tr>'; }).join('')+'</table>'
+    : '<p class="muted">Abhi koi production nahi.</p>';
+  updateProdPreview();
+}
+async function updateProdPreview(){
+  var sel=document.getElementById('pRecipe'); if(!sel.value) return;
+  var recipes=await getAll('recipes'); var r=recipes.find(function(x){return x.id===sel.value;}); if(!r) return;
+  var q=parseFloat(document.getElementById('pQty').value);
+  if(!q||q<=0){ document.getElementById('prodPreview').textContent=''; return; }
+  var needs=calcNeeds(r,q);
+  document.getElementById('prodRecipeInfo').innerHTML=thumbHtml(r.photo)+'<b>'+esc(recipeLabel(r))+'</b>';
+  document.getElementById('prodPreview').innerHTML='Is tayyari mein lagega: '+needs.map(function(n){ return esc(n.name)+' <b>'+n.qty+' '+esc(n.unit)+'</b>'; }).join(' • ');
+}
+async function doProduce(){
+  var sel=document.getElementById('pRecipe'); if(!sel.value){ showMsg('prodMsg','Pehle Recipe add karo.',false); return; }
+  var recipes=await getAll('recipes'); var r=recipes.find(function(x){return x.id===sel.value;}); if(!r) return;
+  var q=parseFloat(document.getElementById('pQty').value);
+  var date=document.getElementById('pDate').value||todayStr();
+  if(!q||q<=0){ showMsg('prodMsg','Kitni quantity tayyar ki? Sahi number likho.',false); return; }
+  var raw=await getAll('raw');
+  var chk=checkProduction(r, raw, q);
+  if(!chk.ok){
+    var txt='❌ Raw stock KAM hai — production BLOCK ho gayi, kuch deduct NAHI hua:\n'+chk.shorts.map(function(s){ return '• '+s.name+': chahiye '+s.need+' '+s.unit+', hai '+s.have; }).join('\n');
+    showMsg('prodMsg', txt, false); alert(txt); return;
+  }
+  // deduct raw
+  for(var i=0;i<chk.needs.length;i++){
+    var n=chk.needs[i];
+    var rec=raw.find(function(x){ return norm(x.name)===norm(n.name); });
+    rec.qty=Math.round((rec.qty-n.qty)*100)/100;
+    await putRec('raw', rec);
+  }
+  // finished stock — keyed by recipeId (Small/Medium/Large alag)
+  var fin=await getAll('finished');
+  var fk=r.id;
+  var f=fin.find(function(x){ return (x.recipeId||('item:'+norm(x.item)))===fk; });
+  if(f){ f.qty=Math.round((f.qty+q)*100)/100; f.variant=variantOf(r); f.packet=packetOf(r); f.photo=r.photo||''; await putRec('finished', f); }
+  else { await putRec('finished', { id:fk, recipeId:fk, item:r.name, variant:variantOf(r), packet:packetOf(r), photo:r.photo||'', qty:q }); }
+  await putRec('productions', { id:uid(), branchId:'MAIN', recipeId:r.id, item:r.name, variant:variantOf(r), packet:packetOf(r), photo:r.photo||'', qty:q, date:date, syncStatus:'pending' });
+  showMsg('prodMsg','✅ Tayyar ho gaya: '+r.name+' × '+q+' — raw deduct ho gaya, finished stock barh gaya.',true);
+  document.getElementById('pQty').value='';
+  renderTayyari();
+}
+
+/* ===== BRANCHES UI ===== */
+async function saveBranch(){
+  var name=document.getElementById('bName').value.trim();
+  var city=document.getElementById('bCity').value.trim();
+  var phone=document.getElementById('bPhone').value.trim();
+  if(!name){ showMsg('branchMsg','Branch ka naam likho.',false); return; }
+  await putRec('branches', { id:uid(), name:name, city:city, phone:phone });
+  showMsg('branchMsg','Branch save ho gayi: '+name,true);
+  document.getElementById('bName').value=''; document.getElementById('bCity').value=''; document.getElementById('bPhone').value='';
+  renderBranches();
+}
+function stateFromLists(raw, fin, bs, ret){
+  var state={ raw:raw, finished:{}, branchStock:{}, returned:{} };
+  fin.forEach(function(f){ var k=rkeyFromRec(f); state.finished[k]={item:f.item, recipeId:f.recipeId||'', variant:f.variant||'Medium', packet:f.packet||'Medium Packet', photo:f.photo||'', qty:f.qty}; });
+  bs.forEach(function(b){ var k=rkeyFromRec(b); state.branchStock[b.branchId+'|'+k]={branchId:b.branchId, item:b.item, recipeId:b.recipeId||'', variant:b.variant||'Medium', packet:b.packet||'Medium Packet', photo:b.photo||'', qty:b.qty}; });
+  ret.forEach(function(x){ var k=rkeyFromRec(x); state.returned[k]={item:x.item, recipeId:x.recipeId||'', variant:x.variant||'Medium', packet:x.packet||'Medium Packet', qty:x.qty}; });
+  return state;
+}
+async function loadState(){
+  var raw=await getAll('raw'), fin=await getAll('finished'), bs=await getAll('branchStock'), ret=await getAll('returned');
+  return { raw:raw, fin:fin, bs:bs, ret:ret, state: stateFromLists(raw, fin, bs, ret) };
+}
+async function persistState(state){
+  for(var k in state.finished){ var f=state.finished[k]; await putRec('finished', { id: k, recipeId: f.recipeId||'', item:f.item, variant:f.variant||'Medium', packet:f.packet||'Medium Packet', photo:f.photo||'', qty:f.qty }); }
+  for(var bk in state.branchStock){ var b=state.branchStock[bk]; await putRec('branchStock', { id: bk, branchId:b.branchId, item:b.item, recipeId:b.recipeId||'', variant:b.variant||'Medium', packet:b.packet||'Medium Packet', photo:b.photo||'', qty:b.qty }); }
+  for(var rk in state.returned){ var rr=state.returned[rk]; await putRec('returned', { id: rk, recipeId: rr.recipeId||'', item:rr.item, variant:rr.variant||'Medium', packet:rr.packet||'Medium Packet', qty:rr.qty }); }
+}
+async function updateDispInfo(){
+  var dSel=document.getElementById('dItem'); if(!dSel) return;
+  var fin=await getAll('finished');
+  var dFin=fin.find(function(x){ return rkeyFromRec(x)===dSel.value; });
+  var el=document.getElementById('dispRecipeInfo'); if(!el) return;
+  el.innerHTML = dFin ? thumbHtml(dFin.photo||'')+'<b>'+esc(recipeLabel(dFin))+'</b>' : '';
+}
+async function doDispatch(){
+  var key=document.getElementById('dItem').value;
+  var branchId=document.getElementById('dBranch').value;
+  var qty=parseFloat(document.getElementById('dQty').value);
+  var date=document.getElementById('dDate').value||todayStr();
+  if(!key||!branchId){ showMsg('dispMsg','Item aur Branch dono select karo.',false); return; }
+  if(!qty||qty<=0){ showMsg('dispMsg','Sahi qty likho.',false); return; }
+  var L=await loadState();
+  var finEntry=L.state.finished[key]||{};
+  var meta={ item:finEntry.item||'', recipeId: finEntry.recipeId||key, variant:finEntry.variant||'Medium', packet:finEntry.packet||'Medium Packet', photo:finEntry.photo||'' };
+  var res=applyDispatch(L.state, branchId, key, qty, meta);
+  if(!res.ok){ showMsg('dispMsg','❌ '+res.msg,false); return; }
+  await persistState(L.state);
+  await putRec('dispatches', { id:uid(), branchId:branchId, recipeId:meta.recipeId, item:meta.item, variant:meta.variant, packet:meta.packet, photo:meta.photo, qty:qty, date:date, syncStatus:'pending' });
+  showMsg('dispMsg','✅ Bhej diya: '+meta.item+' — '+meta.variant+' ('+meta.packet+') × '+qty,true);
+  document.getElementById('dQty').value=''; renderBranches(); maybeAutoSync();
+}
+async function doReturn(){
+  var branchId=document.getElementById('rBranch').value;
+  var key=document.getElementById('rItem').value;
+  var qty=parseFloat(document.getElementById('rQty').value);
+  var reason=document.getElementById('rReason').value;
+  var date=document.getElementById('rDate').value||todayStr();
+  if(!branchId||!key){ showMsg('retMsg','Branch aur Item dono select karo.',false); return; }
+  if(!qty||qty<=0){ showMsg('retMsg','Sahi qty likho.',false); return; }
+  var L=await loadState();
+  var bsEntry=L.state.branchStock[branchId+'|'+key]||{};
+  var meta={ item:bsEntry.item||'', recipeId: bsEntry.recipeId||key, variant:bsEntry.variant||'Medium', packet:bsEntry.packet||'Medium Packet' };
+  var res=applyReturn(L.state, branchId, key, qty, meta);
+  if(!res.ok){ showMsg('retMsg','❌ '+res.msg,false); return; }
+  await persistState(L.state);
+  await putRec('returns', { id:uid(), branchId:branchId, recipeId:meta.recipeId, item:meta.item, variant:meta.variant, packet:meta.packet, qty:qty, reason:reason, date:date, syncStatus:'pending' });
+  showMsg('retMsg','✅ Wapsi record ho gayi: '+meta.item+' — '+meta.variant+' × '+qty+' ('+reason+') — Returned Stock mein gaya.',true);
+  document.getElementById('rQty').value=''; renderBranches(); maybeAutoSync();
+}
+async function doSale(){
+  var branchId=document.getElementById('sBranch').value;
+  var key=document.getElementById('sItem').value;
+  var qty=parseFloat(document.getElementById('sQty').value);
+  var amt=parseFloat(document.getElementById('sAmt').value)||0;
+  var date=document.getElementById('sDate').value||todayStr();
+  if(!branchId||!key){ showMsg('saleMsg','Branch aur Item dono select karo.',false); return; }
+  if(!qty||qty<=0){ showMsg('saleMsg','Sahi qty likho.',false); return; }
+  var L=await loadState();
+  var bsEntry=L.state.branchStock[branchId+'|'+key]||{};
+  var meta={ item:bsEntry.item||'', recipeId: bsEntry.recipeId||key, variant:bsEntry.variant||'Medium', packet:bsEntry.packet||'Medium Packet' };
+  var res=applySale(L.state, branchId, key, qty, meta);
+  if(!res.ok){ showMsg('saleMsg','❌ '+res.msg,false); return; }
+  await persistState(L.state);
+  await putRec('sales', { id:uid(), branchId:branchId, recipeId:meta.recipeId, item:meta.item, variant:meta.variant, packet:meta.packet, qty:qty, amount:amt, date:date, syncStatus:'pending' });
+  showMsg('saleMsg','✅ Sale record ho gayi: '+meta.item+' — '+meta.variant+' × '+qty+' = Rs '+amt,true);
+  document.getElementById('sQty').value=''; document.getElementById('sAmt').value=''; renderBranches(); maybeAutoSync();
+}
+async function renderBranches(){
+  var branches=await getAll('branches');
+  var fin=await getAll('finished');
+  var bs=await getAll('branchStock');
+  var ret=await getAll('returned');
+  var disp=await getAll('dispatches'), rets=await getAll('returns'), sales=await getAll('sales');
+  function branchOpts(){ return branches.map(function(b){ return '<option value="'+b.id+'">'+esc(b.name)+' — '+esc(b.city||'')+'</option>'; }).join('') || '<option value="">Pehle branch add karo</option>'; }
+  document.getElementById('dBranch').innerHTML=branchOpts();
+  document.getElementById('rBranch').innerHTML=branchOpts();
+  document.getElementById('sBranch').innerHTML=branchOpts();
+  var itemOpts=fin.map(function(f){ var k=rkeyFromRec(f); return '<option value="'+esc(k)+'">'+esc(recipeLabel(f))+' ('+f.qty+')</option>'; }).join('') || '<option value="">Koi finished stock nahi</option>';
+  document.getElementById('dItem').innerHTML=itemOpts;
+  // return/sale items: items present in any branch stock (keyed by recipe)
+  var bKeys=[]; bs.forEach(function(b){ var k=rkeyFromRec(b); if(bKeys.indexOf(k)<0) bKeys.push(k); });
+  var bOpts=bKeys.map(function(k){ var b=bs.find(function(x){ return rkeyFromRec(x)===k; }); return '<option value="'+esc(k)+'">'+esc(recipeLabel(b))+'</option>'; }).join('') || '<option value="">Branch mein koi stock nahi</option>';
+  document.getElementById('rItem').innerHTML=bOpts;
+  document.getElementById('sItem').innerHTML=bOpts;
+  // dispatch info: selected finished item ki photo/variant
+  var dSel=document.getElementById('dItem');
+  var dFin=fin.find(function(x){ return rkeyFromRec(x)===dSel.value; });
+  document.getElementById('dispRecipeInfo').innerHTML = dFin ? thumbHtml(dFin.photo||'')+'<b>'+esc(recipeLabel(dFin))+'</b>' : '';
+  document.getElementById('dDate').value=todayStr(); document.getElementById('rDate').value=todayStr(); document.getElementById('sDate').value=todayStr();
+  var box=document.getElementById('branchList');
+  var html='<p><b>MAIN — Food Factory (Parent)</b></p>';
+  if(!branches.length){ html+='<p class="muted">Abhi koi sub branch nahi.</p>'; }
+  html+=branches.map(function(b){
+    var s=branchSummary(b.id, disp, rets, sales);
+    var stock=bs.filter(function(x){ return x.branchId===b.id; }).map(function(x){ return esc(recipeLabel(x))+' × '+x.qty; }).join(', ') || '—';
+    return '<div class="card" style="box-shadow:none;border:1px solid #ddd"><b>'+esc(b.name)+'</b> <span class="muted">'+esc(b.city||'')+' • '+esc(b.phone||'')+'</span><br>'
+      +'Bheja: <b>'+s.bheja+'</b> • Wapis: <b>'+s.wapis+'</b> • Bika: <b>'+s.bika+'</b> • <b>Bacha: '+s.bacha+'</b><br>'
+      +'<span class="muted">Branch Stock: '+stock+'</span> '
+      +'<button class="btn small red" onclick="deleteBranch(\''+b.id+'\')">Delete</button></div>';
+  }).join('');
+  var retTotal=ret.reduce(function(a,x){return a+x.qty;},0);
+  html+='<p class="muted">Returned Stock (wapis aaya, saleable nahi): '+(ret.map(function(x){return esc(recipeLabel(x))+' × '+x.qty;}).join(', ')||'—')+'</p>';
+  box.innerHTML=html;
+  populateDispExportBranches();
+  renderOrders();
+}
+async function deleteBranch(id){ if(!confirm('Ye branch delete karni hai? Uska stock record reh jayega.')) return; await delRec('branches', id); renderBranches(); }
+
+/* ===== DASHBOARD ===== */
+async function renderDashboard(){
+  var t=todayStr();
+  var fin=await getAll('finished'), prods=await getAll('productions'), disp=await getAll('dispatches'),
+      rets=await getAll('returns'), sales=await getAll('sales'), raw=await getAll('raw'),
+      branches=await getAll('branches'), bs=await getAll('branchStock'), retS=await getAll('returned');
+  var sum=function(arr, f){ return arr.reduce(function(a,x){ return a + (f? f(x) : x.qty); }, 0); };
+  document.getElementById('stFinished').textContent=sum(fin);
+  document.getElementById('stProdToday').textContent=sum(prods.filter(function(p){return p.date===t; }));
+  document.getElementById('stDispToday').textContent=sum(disp.filter(function(p){return p.date===t; }));
+  document.getElementById('stRetToday').textContent=sum(rets.filter(function(p){return p.date===t; }));
+  document.getElementById('stSaleToday').textContent='Rs '+sum(sales.filter(function(p){return p.date===t; }), function(x){return x.amount||0; });
+  document.getElementById('stReturned').textContent=sum(retS);
+  document.getElementById('dashFinished').innerHTML = fin.length
+    ? '<table><tr><th>Item</th><th>Size</th><th>Packet</th><th>Qty</th></tr>'+fin.map(function(f){ return '<tr><td>'+thumbHtml(f.photo||'')+esc(f.item)+'</td><td>'+esc(variantOf(f))+'</td><td>'+esc(packetOf(f))+'</td><td>'+f.qty+'</td></tr>'; }).join('')+'</table>'
+    : '<p class="muted">Koi finished stock nahi — pehle Tayyari karo.</p>';
+  document.getElementById('dashBranches').innerHTML = branches.length
+    ? '<table><tr><th>Branch</th><th>Bheja</th><th>Wapis</th><th>Bika</th><th>Bacha</th></tr>'+branches.map(function(b){
+        var s=branchSummary(b.id, disp, rets, sales);
+        return '<tr><td>'+esc(b.name)+'</td><td>'+s.bheja+'</td><td>'+s.wapis+'</td><td>'+s.bika+'</td><td><b>'+s.bacha+'</b></td></tr>';
+      }).join('')+'</table>'
+    : '<p class="muted">Koi sub branch nahi.</p>';
+  var low=raw.filter(function(r){ return r.qty<=5; });
+  var lowFin=fin.filter(function(f){ return f.qty<=5; });
+  document.getElementById('dashLowRaw').innerHTML = (low.length||lowFin.length)
+    ? low.map(function(r){ return '<div class="low">⚠️ '+esc(r.name)+' — sirf '+r.qty+' '+esc(r.unit)+' bacha hai</div>'; }).join('')
+      + lowFin.map(function(f){ return '<div class="low">⚠️ '+esc(recipeLabel(f))+' — sirf '+f.qty+' bacha hai</div>'; }).join('')
+    : '<p>✅ Sab raw stock theek hai.</p>';
+  /* v4 KPIs + valuation */
+  var plAll=computePL({ sales:sales, returns:rets, expenses:await getAll('expenses'), salaries:await getAll('salaries'), waste:await getAll('waste'), recipes:await getAll('recipes'), rawList:raw });
+  var valAll=stockValuation(fin, await getAll('recipes'), raw, raw);
+  var ordersAll=await getAll('orders');
+  var pendOrders=ordersAll.filter(function(o){ return (o.status||'Pending')!=='Fulfilled'; }).length;
+  var kpi=function(id,v){ var el=document.getElementById(id); if(el) el.textContent=v; };
+  kpi('kpiTodaySales','Rs '+sum(sales.filter(function(p){return p.date===t; }), function(x){return x.amount||0; }));
+  kpi('kpiNetProfit','Rs '+plAll.netProfit);
+  kpi('kpiFinVal','Rs '+valAll.finishedValue);
+  kpi('kpiPendOrders',pendOrders);
+  kpi('kpiLowStock',low.length+lowFin.length);
+  var valEl=document.getElementById('dashValuation');
+  if(valEl) valEl.innerHTML='<p>Finished Stock value: <b>Rs '+valAll.finishedValue+'</b> • Raw Stock value: <b>Rs '+valAll.rawValue+'</b> • Total: <b>Rs '+valAll.total+'</b></p>';
+  renderSyncStatus();
+}
+
+/* ===== REPORTS ===== */
+async function renderReports(){
+  var branches=await getAll('branches');
+  var sel=document.getElementById('repBranch');
+  var cur=sel.value;
+  sel.innerHTML='<option value="">All Branches</option>'+branches.map(function(b){ return '<option value="'+b.id+'">'+esc(b.name)+'</option>'; }).join('');
+  sel.value=cur;
+  var from=document.getElementById('repFrom').value, to=document.getElementById('repTo').value, br=sel.value;
+  function inRange(r){ if(from && r.date<from) return false; if(to && r.date>to) return false; if(br && r.branchId!==br && r.branchId!=='MAIN') return false; return true; }
+  function inRangeBranch(r){ if(from && r.date<from) return false; if(to && r.date>to) return false; if(br && r.branchId!==br) return false; return true; }
+  var prods=(await getAll('productions')).filter(inRange);
+  var disp=(await getAll('dispatches')).filter(inRangeBranch);
+  var rets=(await getAll('returns')).filter(inRangeBranch);
+  var sales=(await getAll('sales')).filter(inRangeBranch);
+  function tbl(rows, cols){
+    if(!rows.length) return '<p class="muted">Koi record nahi.</p>';
+    return '<table><tr>'+cols.map(function(c){return '<th>'+c[1]+'</th>';}).join('')+'</tr>'
+      + rows.map(function(r){ return '<tr>'+cols.map(function(c){ return '<td>'+esc(r[c[0]]==null?'':r[c[0]])+'</td>'; }).join('')+'</tr>'; }).join('')+'</table>';
+  }
+  var bname=function(id){ if(id==='MAIN') return 'MAIN'; var b=branches.find(function(x){return x.id===id;}); return b?b.name:id; };
+  document.getElementById('repSummary').innerHTML = branches.length
+    ? '<table><tr><th>Branch</th><th>Bheja</th><th>Wapis</th><th>Bika</th><th>Bacha</th></tr>'+branches.map(function(b){
+        var s=branchSummary(b.id, disp, rets, sales);
+        return '<tr><td>'+esc(b.name)+'</td><td>'+s.bheja+'</td><td>'+s.wapis+'</td><td>'+s.bika+'</td><td><b>'+s.bacha+'</b></td></tr>';
+      }).join('')+'</table>'
+    : '<p class="muted">Koi branch nahi.</p>';
+  document.getElementById('repProd').innerHTML=tbl(prods.map(function(d){return {date:d.date, item:d.item, variant:variantOf(d), packet:packetOf(d), qty:d.qty};}), [['date','Date'],['item','Item'],['variant','Size'],['packet','Packet'],['qty','Qty']]);
+  document.getElementById('repDisp').innerHTML=tbl(disp.map(function(d){return {date:d.date, branch:bname(d.branchId), item:d.item, variant:variantOf(d), packet:packetOf(d), qty:d.qty};}), [['date','Date'],['branch','Branch'],['item','Item'],['variant','Size'],['packet','Packet'],['qty','Qty']]);
+  document.getElementById('repRet').innerHTML=tbl(rets.map(function(d){return {date:d.date, branch:bname(d.branchId), item:d.item, variant:variantOf(d), packet:packetOf(d), qty:d.qty, reason:d.reason||''};}), [['date','Date'],['branch','Branch'],['item','Item'],['variant','Size'],['packet','Packet'],['qty','Qty'],['reason','Reason']]);
+  document.getElementById('repSale').innerHTML=tbl(sales.map(function(d){return {date:d.date, branch:bname(d.branchId), item:d.item, variant:variantOf(d), packet:packetOf(d), qty:d.qty, discount:d.discount||0, amount:d.amount||0};}), [['date','Date'],['branch','Branch'],['item','Item'],['variant','Size'],['packet','Packet'],['qty','Qty'],['discount','Discount (Rs)'],['amount','Net Amount (Rs)']]);
+}
+
+
+/* ===== DOWNLOAD HELPER (browser: anchor/blob; APK pack swaps this fn for Capacitor Filesystem) ===== */
+async function downloadJsonFile(filename, text){
+  try{
+    var FS=(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem) || null;
+    if(FS && typeof FS.writeFile==='function'){
+      try{ if(typeof FS.requestPermissions==='function'){ await FS.requestPermissions(); } }catch(e){}
+      await FS.writeFile({ path:filename, data:text, directory:'DOCUMENTS', encoding:'utf8' });
+      return { ok:true, where:'apk' };
+    }
+  }catch(e){ /* neeche browser fallback */ }
+  var blob=new Blob([text], {type:'application/json'});
+  var a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download=filename; a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 5000);
+  return { ok:true, where:'browser' };
+}
+
+/* ===== FIREBASE LIVE SYNC (v4) — Firestore REST API, NO Firebase JS SDK (offline-first) =====
+   Config Settings me save hoti hai (6 values, koi password nahi). Config na ho to har sync
+   call "Firebase config nahi hai" batata hai aur file Export/Import waise hi chalta hai.
+   Production-mode Firestore ke sath v3 TEST rules use karta hai (firestore.rules dekho) —
+   Auth-based locked-down version baad ka step hai, yahan koi fake Auth login nahi hai. */
+function fbCfgValid(cfg){ return !!(cfg && cfg.apiKey && cfg.authDomain && cfg.projectId && cfg.storageBucket && cfg.messagingSenderId && cfg.appId); }
+async function fbGetConfig(){ var c=await getSetting('fbConfig'); return c||null; }
+async function fbSaveConfig(cfg){ await setSetting('fbConfig', cfg); }
+function fbBase(cfg){ return 'https://firestore.googleapis.com/v1/projects/'+encodeURIComponent(cfg.projectId)+'/databases/(default)/documents'; }
+function fbEncodeVal(v){
+  if(v===null||v===undefined) return {nullValue:null};
+  if(typeof v==='number'){ if(Number.isInteger(v)) return {integerValue:String(v)}; return {doubleValue:v}; }
+  if(typeof v==='boolean') return {booleanValue:v};
+  if(typeof v==='string') return {stringValue:v};
+  if(Array.isArray(v)) return {arrayValue:{values:v.map(fbEncodeVal)}};
+  if(typeof v==='object'){ var f={}; for(var k in v) f[k]=fbEncodeVal(v[k]); return {mapValue:{fields:f}}; }
+  return {stringValue:String(v)};
+}
+function fbEncodeFields(obj){ var f={}; for(var k in obj){ if(obj[k]===undefined) continue; f[k]=fbEncodeVal(obj[k]); } return f; }
+function fbDecodeVal(v){
+  if(!v||typeof v!=='object') return v;
+  if('stringValue' in v) return v.stringValue;
+  if('integerValue' in v) return parseInt(v.integerValue,10);
+  if('doubleValue' in v) return v.doubleValue;
+  if('booleanValue' in v) return v.booleanValue;
+  if('nullValue' in v) return null;
+  if('timestampValue' in v) return v.timestampValue;
+  if('arrayValue' in v) return (v.arrayValue.values||[]).map(fbDecodeVal);
+  if('mapValue' in v){ var o={}; var fs=v.mapValue.fields||{}; for(var k in fs) o[k]=fbDecodeVal(fs[k]); return o; }
+  return v;
+}
+function fbDecodeDoc(doc){ var o={}; var fs=(doc&&doc.fields)||{}; for(var k in fs) o[k]=fbDecodeVal(fs[k]); return o; }
+function fbFetch(){ if(typeof fetch!=='undefined') return fetch; if(typeof window!=='undefined' && window.fetch) return window.fetch; return null; }
+async function fbUpsert(cfg, coll, docId, record){
+  var f=fbFetch(); if(!f) return {ok:false, msg:'fetch nahi mila'};
+  var url=fbBase(cfg)+'/'+encodeURIComponent(coll)+'/'+encodeURIComponent(String(docId))+'?key='+encodeURIComponent(cfg.apiKey);
+  try{
+    var res=await f(url, {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({fields:fbEncodeFields(record)})});
+    if(!res.ok){ var t=''; try{ t=await res.text(); }catch(e){} return {ok:false, msg:'Firestore '+res.status+': '+t.slice(0,200)}; }
+    return {ok:true};
+  }catch(e){ return {ok:false, msg:'Network: '+(e && e.message ? e.message : e)}; }
+}
+async function fbList(cfg, coll){
+  var f=fbFetch(); if(!f) return {ok:false, msg:'fetch nahi mila', docs:[]};
+  var url=fbBase(cfg)+'/'+encodeURIComponent(coll)+'?key='+encodeURIComponent(cfg.apiKey)+'&pageSize=300';
+  try{
+    var res=await f(url);
+    if(!res.ok){ var t=''; try{ t=await res.text(); }catch(e){} return {ok:false, msg:'Firestore '+res.status+': '+t.slice(0,200), docs:[]}; }
+    var data=await res.json();
+    var docs=(data.documents||[]).map(function(d){ var o=fbDecodeDoc(d); o._docId=d.name.split('/').pop(); return o; });
+    return {ok:true, docs:docs};
+  }catch(e){ return {ok:false, msg:'Network: '+(e && e.message ? e.message : e), docs:[]}; }
+}
+async function fbTestConnection(cfg){
+  var r=await fbList(cfg, 'dispatches');
+  if(r.ok) return {ok:true, msg:'✅ Connection OK — Firestore se jawab mil gaya.'};
+  return {ok:false, msg:'❌ Connection fail: '+r.msg+' — projectId/rules check karo.'};
+}
+async function fbGetLastSync(){ return await getSetting('fbLastSync'); }
+async function fbSetLastSync(){ await setSetting('fbLastSync', new Date().toISOString()); }
+async function fbPendingCount(stores){
+  var n=0;
+  for(var i=0;i<stores.length;i++){ var rows=await getAll(stores[i]); rows.forEach(function(r){ if(r.syncStatus==='pending') n++; }); }
+  return n;
+}
+function fbDocIdOf(rec){ return rec.id || rec.saleId || rec.returnId || rec.orderId || rec.dispatchId || ''; }
+function fbCleanRecord(rec){ var o={}; for(var k in rec){ if(k.charAt(0)==='_') continue; o[k]=rec[k]; } return o; }
+function fbNeedConfigMsg(){ return 'Firebase config nahi hai — Settings me 6 values daalo (apiKey, authDomain, projectId, storageBucket, messagingSenderId, appId), Save karo, phir Sync Now karo. File Export/Import abhi bhi chalega.'; }
+/* Orders dedupe (pure, testable) — orderId se dobara count nahi hota */
+function dedupeOrders(existing, incoming){
+  var ids={}; (existing||[]).forEach(function(o){ ids[o.orderId||o.id]=1; });
+  var fresh=[], skipped=0, seen={};
+  (incoming||[]).forEach(function(o){ var k=o.orderId||o.id; if(!k || ids[k] || seen[k]){ skipped++; } else { seen[k]=1; fresh.push(o); } });
+  return {fresh:fresh, skipped:skipped};
+}
+/* ===== FIREBASE CONFIG UI (Settings tab) ===== */
+async function loadFbConfigForm(){
+  var cfg=await fbGetConfig();
+  function set(id,v){ var el=document.getElementById(id); if(el) el.value=v||''; }
+  if(cfg){ set('fbApiKey',cfg.apiKey); set('fbAuthDomain',cfg.authDomain); set('fbProjectId',cfg.projectId); set('fbStorageBucket',cfg.storageBucket); set('fbSenderId',cfg.messagingSenderId); set('fbAppId',cfg.appId); }
+  updateFbStatusLine();
+}
+async function saveFbConfig(){
+  function val(id){ var el=document.getElementById(id); return el?el.value.trim():''; }
+  var cfg={ apiKey:val('fbApiKey'), authDomain:val('fbAuthDomain'), projectId:val('fbProjectId'), storageBucket:val('fbStorageBucket'), messagingSenderId:val('fbSenderId'), appId:val('fbAppId') };
+  if(!fbCfgValid(cfg)){ showMsg('fbMsg','6 values poori likho — koi khali na ho.',false); return; }
+  await fbSaveConfig(cfg);
+  showMsg('fbMsg','✅ Firebase config save ho gayi. Ab Test Connection dabao, phir Sync Now.',true);
+  updateFbStatusLine();
+}
+async function testFbConnection(){
+  var cfg=await fbGetConfig();
+  if(!cfg||!fbCfgValid(cfg)){ showMsg('fbMsg', fbNeedConfigMsg(), false); return; }
+  showMsg('fbMsg','Testing...',true);
+  var r=await fbTestConnection(cfg);
+  showMsg('fbMsg', r.msg, r.ok);
+  updateFbStatusLine();
+}
+async function updateFbStatusLine(){
+  var cfg=await fbGetConfig();
+  var el=document.getElementById('fbStatusLine'); if(el) el.textContent=(cfg&&fbCfgValid(cfg))?'Firebase: '+cfg.projectId+' — config mojood hai.':'Firebase config nahi hai.';
+}
+/* Auto-sync: net aate hi, ya save ke 1.5s baad (silent — config na ho to kuch nahi karta) */
+var _autoSyncTimer=null;
+function maybeAutoSync(){
+  if(typeof navigator!=='undefined' && navigator.onLine===false) return;
+  if(_autoSyncTimer) return;
+  _autoSyncTimer=setTimeout(function(){ _autoSyncTimer=null; syncNow({silent:true}); }, 1500);
+}
+
+/* ===== NEAR-LIVE SYNC v4.1: app khulte hi + har 30s + tab wapas dikhe to (silent) =====
+   Child ki sale Firestore tak ~1.5s me pahunchti hai (maybeAutoSync); Parent ko wo
+   baghair Sync Now dabaye nazar aaye, is liye Parent khud har 30s pull karta hai.
+   Polling hai (REST only, koi push/listener nahi) — "foran" ka matlab ~30s ke andar. */
+var _pollTimer=null;
+var _liveSyncWired=false;
+function syncGuardsOk(){
+  if(typeof navigator!=='undefined' && navigator.onLine===false) return false;
+  if(typeof document!=='undefined' && document.hidden) return false;
+  var w=(typeof document!=='undefined') ? document.getElementById('appWrap') : null;
+  if(w && w.style.display==='none') return false;
+  return true;
+}
+function startLivePoll(){
+  if(_pollTimer) return;
+  if(typeof setInterval==='undefined') return;
+  _pollTimer=setInterval(function(){ if(syncGuardsOk()) syncNow({silent:true}); }, 30000);
+}
+function wireLiveSync(){
+  if(_liveSyncWired) return; _liveSyncWired=true;
+  startLivePoll();
+  if(typeof document!=='undefined') document.addEventListener('visibilitychange', function(){
+    if(!document.hidden && syncGuardsOk()) syncNow({silent:true});
+  });
+}
+
+/* ===== SYNC STATUS (Dashboard) ===== */
+async function renderSyncStatus(){
+  var cfg=await fbGetConfig();
+  var last=await fbGetLastSync();
+  var pend=await fbPendingCount(['dispatches']);
+  var txt=(!cfg||!fbCfgValid(cfg)) ? 'Firebase config nahi hai — Settings me 6 values daalo. File Export/Import chal raha hai.'
+    : 'Firebase: '+cfg.projectId+' • Last sync: '+(last? new Date(last).toLocaleString() : 'abhi nahi hua')+' • Pending dispatch: '+pend;
+  ['syncStatusLine','syncStatusLine2'].forEach(function(id){ var el=document.getElementById(id); if(el) el.textContent=txt; });
+}
+/* ===== SYNC NOW (Parent): dispatch push, sales/returns/orders pull ===== */
+async function syncNow(opts){
+  opts=opts||{};
+  var msgId=opts.msgId||'childSyncMsg';
+  var cfg=await fbGetConfig();
+  if(!cfg || !fbCfgValid(cfg)){ if(!opts.silent) showMsg(msgId, fbNeedConfigMsg(), false); return {ok:false, reason:'no-config'}; }
+  if(typeof navigator!=='undefined' && navigator.onLine===false){ if(!opts.silent) showMsg(msgId,'Internet nahi hai — offline ho. Record pending rahega, net aate hi sync hoga.',false); return {ok:false, reason:'offline'}; }
+  var pushed=0, pulledSales=0, pulledReturns=0, pulledOrders=0, errors=[];
+  var disp=await getAll('dispatches');
+  for(var i=0;i<disp.length;i++){
+    var r=disp[i];
+    if(r.syncStatus!=='pending') continue;
+    var up=await fbUpsert(cfg,'dispatches', fbDocIdOf(r), fbCleanRecord(r));
+    if(up.ok){ r.syncStatus='synced'; await putRec('dispatches', r); pushed++; }
+    else errors.push('dispatch: '+up.msg);
+  }
+  var ls=await fbList(cfg,'sales');
+  if(ls.ok){ var rs=await importChildRecords(ls.docs, [], {fromCloud:true}); pulledSales=rs.importedSales; }
+  else errors.push('sales pull: '+ls.msg);
+  var lr=await fbList(cfg,'returns');
+  if(lr.ok){ var rr=await importChildRecords([], lr.docs, {fromCloud:true}); pulledReturns=rr.importedReturns; }
+  else errors.push('returns pull: '+lr.msg);
+  var lo=await fbList(cfg,'orders');
+  if(lo.ok){
+    var od=dedupeOrders(await getAll('orders'), lo.docs);
+    for(var j=0;j<od.fresh.length;j++){ var o=od.fresh[j]; o.syncStatus='synced'; if(!o.status) o.status='Pending'; await putRec('orders', o); }
+    pulledOrders=od.fresh.length;
+  } else errors.push('orders pull: '+lo.msg);
+  await fbSetLastSync();
+  renderSyncStatus(); renderDashboard(); renderBranches();
+  if(!opts.silent){
+    var m='✅ Sync done — Dispatch bheje: '+pushed+' • Sales nayi: '+pulledSales+' • Returns nayi: '+pulledReturns+' • Orders naye: '+pulledOrders;
+    if(errors.length) m+=' • Errors: '+errors.join(' | ');
+    showMsg(msgId, m, errors.length===0);
+  }
+  return {ok:errors.length===0, pushed:pushed, pulledSales:pulledSales, pulledReturns:pulledReturns, pulledOrders:pulledOrders, errors:errors};
+}
+/* ===== ORDERS (Parent list / Fulfilled / Dispatch prefill / file import) ===== */
+async function renderOrders(){
+  var orders=await getAll('orders');
+  var branches=await getAll('branches');
+  var bname=function(id){ var b=branches.find(function(x){return x.id===id;}); return b?b.name:id; };
+  orders.sort(function(a,b){ return (a.dateNeeded||'').localeCompare(b.dateNeeded||'') || (b.date||'').localeCompare(a.date||''); });
+  var box=document.getElementById('ordersList'); if(!box) return;
+  if(!orders.length){ box.innerHTML='<p class="muted">Koi order nahi — Child POS se Order aayega to yahan dikhega.</p>'; return; }
+  box.innerHTML='<table><tr><th>Branch</th><th>Date Needed</th><th>Item (variant)</th><th>Qty</th><th>Status</th><th></th></tr>'+orders.map(function(o){
+    var items=(o.items||[]).map(function(it){ return esc(it.item)+' ('+esc(it.variant||'')+' / '+esc(it.packet||'')+')'; }).join('<br>');
+    var qtys=(o.items||[]).map(function(it){ return it.qty; }).join('<br>');
+    return '<tr><td>'+esc(bname(o.branchId))+'</td><td>'+esc(o.dateNeeded||'')+'</td><td>'+items+'</td><td>'+qtys+'</td><td>'+esc(o.status||'Pending')+'</td>'
+      +'<td>'+(o.status==='Fulfilled' ? '' : '<button class="btn small green" onclick="markOrderFulfilled(\''+o.id+'\')">Fulfilled</button> <button class="btn small" onclick="prefillDispatchFromOrder(\''+o.id+'\')">Dispatch karo</button>')+'</td></tr>';
+  }).join('')+'</table>';
+}
+async function markOrderFulfilled(id){
+  var orders=await getAll('orders'); var o=orders.find(function(x){ return x.id===id; }); if(!o) return;
+  o.status='Fulfilled'; o.syncStatus='pending'; await putRec('orders', o);
+  var cfg=await fbGetConfig();
+  if(cfg && fbCfgValid(cfg)){ try{ await fbUpsert(cfg,'orders', fbDocIdOf(o), fbCleanRecord(o)); o.syncStatus='synced'; await putRec('orders', o); }catch(e){} }
+  showMsg('ordersMsg','✅ Order Fulfilled mark ho gaya.',true);
+  renderOrders();
+}
+async function prefillDispatchFromOrder(id){
+  var orders=await getAll('orders'); var o=orders.find(function(x){ return x.id===id; });
+  if(!o || !(o.items||[]).length){ showMsg('ordersMsg','Order mein koi item nahi.',false); return; }
+  var it=o.items[0];
+  document.getElementById('dBranch').value=o.branchId;
+  var fin=await getAll('finished');
+  var f=fin.find(function(x){ return (x.recipeId||'')===it.recipeId; }) || fin.find(function(x){ return norm(x.item)===norm(it.item); });
+  if(!f){ showMsg('ordersMsg','Ye item finished stock mein nahi hai ('+it.item+') — pehle Tayyari karo.',false); return; }
+  document.getElementById('dItem').value=rkeyFromRec(f);
+  document.getElementById('dQty').value=it.qty;
+  updateDispInfo();
+  showMsg('ordersMsg','Dispatch prefill ho gaya: '+it.item+' × '+it.qty+' — '+(o.items.length>1 ? 'baaki '+(o.items.length-1)+' item(s) alag se bhejo.' : 'ab Bhejo dabao.'),true);
+  var el=document.getElementById('dispMsg'); if(el && typeof el.scrollIntoView==='function') el.scrollIntoView();
+}
+async function importOrdersFile(){
+  var f=document.getElementById('childOrdersFile').files[0];
+  if(!f){ showMsg('childSyncMsg','Pehle Orders file select karo.',false); return; }
+  var text=await f.text(); var data;
+  try{ data=JSON.parse(text); }catch(e){ showMsg('childSyncMsg','File sahi JSON nahi hai.',false); return; }
+  var incoming=data.orders||(Array.isArray(data)?data:[]);
+  var d=dedupeOrders(await getAll('orders'), incoming);
+  for(var i=0;i<d.fresh.length;i++){ var o=d.fresh[i]; if(!o.status) o.status='Pending'; o.syncStatus='pending'; await putRec('orders', o); }
+  showMsg('childSyncMsg','✅ Orders import — Nayi: '+d.fresh.length+' • Pehle se thi (skipped): '+d.skipped,true);
+  renderOrders();
+}
+
+/* ===== CHILD SYNC (Export/Import) ===== */
+async function seedBranchesIfEmpty(){
+  var list=await getAll('branches');
+  if(list.length) return list;
+  for(var i=0;i<SEED_BRANCHES.length;i++){ await putRec('branches', SEED_BRANCHES[i]); }
+  return await getAll('branches');
+}
+async function populateDispExportBranches(){
+  var branches=await getAll('branches');
+  var sel=document.getElementById('dispExportBranch'); if(!sel) return;
+  var cur=sel.value;
+  sel.innerHTML='<option value="">All Branches</option>'+branches.map(function(b){ return '<option value="'+b.id+'">'+esc(b.name)+'</option>'; }).join('');
+  sel.value=cur;
+}
+async function exportDispatches(){
+  var filter=document.getElementById('dispExportBranch').value||'';
+  var disp=await getAll('dispatches'), recipes=await getAll('recipes'), branches=await getAll('branches');
+  var data=buildDispatchExportData(disp, recipes, branches, filter);
+  if(!data.dispatches.length){ showMsg('childSyncMsg','Koi dispatch nahi hai — pehle Branches tab se maal Bhejo.',false); return; }
+  var dl=await downloadJsonFile('food-factory-dispatch-'+(filter||'all')+'-'+todayStr()+'.json', JSON.stringify(data,null,2));
+  showMsg('childSyncMsg','✅ Dispatch export ho gaya: '+data.dispatches.length+' dispatch. '+(dl.where==='apk'?'Documents me save ho gaya — wahan se file Child POS ko bhejo.':'Ye file Child POS mein import karo.'),true);
+}
+/* Shared core: file import AUR Firebase pull dono yahi use karte hain.
+   Dedupe saleId/returnId se; branch stock sirf NAYE records par lagta hai.
+   fromCloud=true ho to record syncStatus 'synced' hota hai (wo cloud se aaya hai). */
+async function importChildRecords(inSales, inReturns, opts){
+  opts=opts||{};
+  var existingSales=await getAll('sales'), existingReturns=await getAll('returns');
+  var d=dedupeChildImport(existingSales, existingReturns, inSales, inReturns);
+  var L=await loadState();
+  var importedSales=0, shortSales=0, importedReturns=0, shortReturns=0;
+  var syncSt = opts.fromCloud ? 'synced' : 'pending';
+  for(var i=0;i<d.newSales.length;i++){
+    var s=d.newSales[i];
+    var sKey=s.recipeId || ('item:'+norm(s.item||''));
+    var res=applySale(L.state, s.branchId, sKey, s.qty);
+    if(!res.ok){ shortSales++; continue; }
+    var sid=s.saleId||s.id||uid();
+    await putRec('sales', { id:sid, saleId:sid, branchId:s.branchId, recipeId:s.recipeId||'', item:s.item, variant:s.variant||'Medium', packet:s.packet||'Medium Packet', qty:s.qty, amount:s.amount||0, discount:s.discount||0, date:s.date||todayStr(), syncStatus:syncSt, source:'child' });
+    importedSales++;
+  }
+  for(var j=0;j<d.newReturns.length;j++){
+    var r=d.newReturns[j];
+    var rKey=r.recipeId || ('item:'+norm(r.item||''));
+    var rMeta={ item:r.item, recipeId:r.recipeId||rKey, variant:r.variant||'Medium', packet:r.packet||'Medium Packet' };
+    var res2=applyReturn(L.state, r.branchId, rKey, r.qty, rMeta);
+    if(!res2.ok){ shortReturns++; continue; }
+    var rid=r.returnId||r.id||uid();
+    await putRec('returns', { id:rid, returnId:rid, branchId:r.branchId, recipeId:r.recipeId||'', item:r.item, variant:r.variant||'Medium', packet:r.packet||'Medium Packet', qty:r.qty, reason:r.reason||'Unsold', date:r.date||todayStr(), syncStatus:syncSt, source:'child' });
+    importedReturns++;
+  }
+  await persistState(L.state);
+  return { importedSales:importedSales, skippedSales:d.skippedSales, shortSales:shortSales, importedReturns:importedReturns, skippedReturns:d.skippedReturns, shortReturns:shortReturns };
+}
+async function importChildSales(){
+  var f=document.getElementById('childSalesFile').files[0];
+  if(!f){ showMsg('childSyncMsg','Pehle Child ki Sales Export file select karo.',false); return; }
+  var text=await f.text(); var data;
+  try{ data=JSON.parse(text); }catch(e){ showMsg('childSyncMsg','File sahi JSON nahi hai.',false); return; }
+  // Accept: {sales:[], returns:[]} ya seedha array (sales samjho) ya {records:[]}
+  var inSales=data.sales||[], inReturns=data.returns||[];
+  if(Array.isArray(data)){ inSales=data; }
+  if(data.records){ data.records.forEach(function(r){ if(r.type==='return'||r.returnId) inReturns.push(r); else inSales.push(r); }); }
+  var r=await importChildRecords(inSales, inReturns);
+  var msg='✅ Child import done — Sales nayi: '+r.importedSales+' (pehle se thi/skipped: '+r.skippedSales+(r.shortSales? ', stock kam — skipped: '+r.shortSales : '')+') • Returns nayi: '+r.importedReturns+' (skipped: '+r.skippedReturns+(r.shortReturns? ', stock kam — skipped: '+r.shortReturns : '')+')';
+  showMsg('childSyncMsg', msg, true);
+  renderDashboard(); renderBranches(); maybeAutoSync();
+}
+/* ===== BACKUP ===== */
+async function exportBackup(){
+  var data={};
+  for(var i=0;i<STORES.length;i++){ data[STORES[i]]=await getAll(STORES[i]); }
+  data.exportedAt=new Date().toISOString(); data.app='FoodFactoryPOS';
+  var dl=await downloadJsonFile('food-factory-backup-'+todayStr()+'.json', JSON.stringify(data,null,2));
+  if(dl.where==='apk'){ alert('Backup Documents me save ho gaya: food-factory-backup-'+todayStr()+'.json'); }
+}
+async function importBackup(){
+  var f=document.getElementById('importFile').files[0];
+  if(!f){ alert('Pehle JSON file select karo.'); return; }
+  if(!confirm('Import se SAARA purana data REPLACE ho jayega. Continue?')) return;
+  var text=await f.text(); var data;
+  try{ data=JSON.parse(text); }catch(e){ alert('File sahi JSON nahi hai.'); return; }
+  for(var i=0;i<STORES.length;i++){
+    await clearStore(STORES[i]);
+    var rows=data[STORES[i]]||[];
+    for(var j=0;j<rows.length;j++){ await putRec(STORES[i], rows[j]); }
+  }
+  alert('Import ho gaya.'); location.reload();
+}
+async function clearAll(){
+  if(!confirm('SAARA data delete ho jayega! Pehle Export kar lo. Pakka delete karna hai?')) return;
+  for(var i=0;i<STORES.length;i++){ await clearStore(STORES[i]); }
+  alert('Saara data delete ho gaya.'); location.reload();
+}
+
+
+/* ===== v4 UI — HISAAB / INVESTORS / SALARIES / EXPENSES / SUPPLIERS / WASTE / CLOSING ===== */
+var invPhoto='', empPhoto='', supPhoto='';
+async function renderHisaab(){
+  var from=document.getElementById('hFrom').value, to=document.getElementById('hTo').value;
+  var recipes=await getAll('recipes'), rawList=await getAll('raw');
+  var pl=computePL({ sales:await getAll('sales'), returns:await getAll('returns'), expenses:await getAll('expenses'), salaries:await getAll('salaries'), waste:await getAll('waste'), recipes:recipes, rawList:rawList, from:from, to:to });
+  var branches=await getAll('branches');
+  var bname=function(id){ if(id==='MAIN') return 'MAIN (Factory)'; var b=branches.find(function(x){return x.id===id;}); return b?b.name:id; };
+  var box=document.getElementById('hPL');
+  box.innerHTML='<table>'
+    +'<tr><td>Total Sales (net, discount ke baad)</td><td><b>Rs '+pl.salesNet+'</b></td></tr>'
+    +'<tr><td>Gross Profit (sale − cost)</td><td><b>Rs '+pl.grossProfit+'</b></td></tr>'
+    +'<tr><td>Returns value (cost par)</td><td><b>− Rs '+pl.returnsValue+'</b></td></tr>'
+    +'<tr><td>Expenses — Profit se kata</td><td><b>− Rs '+pl.expOn+'</b></td></tr>'
+    +'<tr><td>Expenses — OFF (profit par asar nahi)</td><td>Rs '+pl.expOff+' <span class="muted">(profit se kata nahi)</span></td></tr>'
+    +'<tr><td>Salaries paid</td><td><b>− Rs '+pl.salariesPaid+'</b></td></tr>'
+    +'<tr><td>Waste value (cost par)</td><td><b>− Rs '+pl.wasteValue+'</b></td></tr>'
+    +'<tr><td><b>NET PROFIT</b></td><td><b>Rs '+pl.netProfit+'</b></td></tr></table>'
+    +'<h3>Per-Item Profit</h3>'+(pl.perItem.length? '<table><tr><th>Item</th><th>Size</th><th>Qty</th><th>Sales (Rs)</th><th>Gross Profit (Rs)</th></tr>'+pl.perItem.map(function(x){ return '<tr><td>'+esc(x.item)+'</td><td>'+esc(x.variant)+'</td><td>'+x.qty+'</td><td>'+x.salesNet+'</td><td>'+x.gross+'</td></tr>'; }).join('')+'</table>' : '<p class="muted">Koi sale nahi.</p>')
+    +'<h3>Per-Branch Profit</h3>'+(pl.perBranch.length? '<table><tr><th>Branch</th><th>Sales (Rs)</th><th>Gross (Rs)</th><th>Returns (Rs)</th><th>Net (Rs)</th></tr>'+pl.perBranch.map(function(x){ return '<tr><td>'+esc(bname(x.branchId))+'</td><td>'+x.salesNet+'</td><td>'+x.gross+'</td><td>'+x.returnsValue+'</td><td><b>'+x.net+'</b></td></tr>'; }).join('')+'</table>' : '<p class="muted">Koi sale nahi.</p>');
+  var fin=await getAll('finished');
+  var wSel=document.getElementById('wItem');
+  wSel.innerHTML=fin.map(function(f){ var k=rkeyFromRec(f); return '<option value="'+esc(k)+'">'+esc(recipeLabel(f))+' ('+f.qty+')</option>'; }).join('') || '<option value="">Koi finished stock nahi</option>';
+  document.getElementById('wDate').value=todayStr();
+  var waste=await getAll('waste');
+  waste.sort(function(a,b){ return (b.date||'').localeCompare(a.date||''); });
+  document.getElementById('wasteList').innerHTML=waste.length? '<table><tr><th>Date</th><th>Item</th><th>Qty</th><th>Reason</th><th>Value (Rs)</th><th></th></tr>'+waste.map(function(w){ var v=r2(w.qty*recordCostPerUnit(w, recipes, rawList)); return '<tr><td>'+esc(w.date)+'</td><td>'+esc(w.item)+' ('+esc(w.variant||'')+')</td><td>'+w.qty+'</td><td>'+esc(w.reason||'')+'</td><td>'+v+'</td><td><button class="btn small red" onclick="deleteWaste(\''+w.id+'\')">Delete</button></td></tr>'; }).join('')+'</table>' : '<p class="muted">Koi waste record nahi.</p>';
+  renderClosings();
+}
+async function doWaste(){
+  var key=document.getElementById('wItem').value;
+  var qty=parseFloat(document.getElementById('wQty').value);
+  var reason=document.getElementById('wReason').value;
+  var date=document.getElementById('wDate').value||todayStr();
+  if(!key){ showMsg('wasteMsg','Pehle finished stock banao.',false); return; }
+  if(!qty||qty<=0){ showMsg('wasteMsg','Sahi qty likho.',false); return; }
+  var L=await loadState();
+  var finEntry=L.state.finished[key]||{};
+  var res=applyWaste(L.state, key, qty);
+  if(!res.ok){ showMsg('wasteMsg','❌ '+res.msg,false); return; }
+  await persistState(L.state);
+  await putRec('waste', { id:uid(), recipeId:finEntry.recipeId||key, item:finEntry.item||'', variant:finEntry.variant||'Medium', packet:finEntry.packet||'Medium Packet', qty:qty, reason:reason, date:date });
+  showMsg('wasteMsg','✅ Waste record ho gaya: '+qty+' — finished stock kam ho gaya.',true);
+  document.getElementById('wQty').value=''; renderHisaab(); renderDashboard();
+}
+async function deleteWaste(id){
+  if(!confirm('Ye waste record delete karni hai? Finished stock wapis barh jayega.')) return;
+  var list=await getAll('waste'); var w=list.find(function(x){ return x.id===id; }); if(!w) return;
+  var fin=await getAll('finished');
+  var f=fin.find(function(x){ return (x.recipeId||('item:'+norm(x.item)))===(w.recipeId||('item:'+norm(w.item||''))); });
+  if(f){ f.qty=Math.round((f.qty+w.qty)*100)/100; await putRec('finished', f); }
+  await delRec('waste', id); renderHisaab(); renderDashboard();
+}
+async function doDailyClosing(){
+  var date=todayStr();
+  var d={ sales:await getAll('sales'), returns:await getAll('returns'), productions:await getAll('productions'), dispatches:await getAll('dispatches'), expenses:await getAll('expenses'), salaries:await getAll('salaries'), waste:await getAll('waste'), recipes:await getAll('recipes'), rawList:await getAll('raw') };
+  var t=dailyClosingTotals(date, d);
+  var old=await getAll('closings');
+  var ex=old.find(function(c){ return c.date===date; });
+  var rec={ id: ex? ex.id : uid(), date:date, sales:t.sales, discount:t.discount, returnsQty:t.returnsQty, productionQty:t.productionQty, dispatchQty:t.dispatchQty, expenses:t.expenses, salariesPaid:t.salariesPaid, cashInHand:t.cashInHand, netProfit:t.netProfit };
+  await putRec('closings', rec);
+  showMsg('closingMsg','✅ Din band ho gaya: '+date+' — Cash in hand Rs '+t.cashInHand+', Net Profit Rs '+t.netProfit,true);
+  renderClosings();
+}
+async function renderClosings(){
+  var d={ sales:await getAll('sales'), returns:await getAll('returns'), productions:await getAll('productions'), dispatches:await getAll('dispatches'), expenses:await getAll('expenses'), salaries:await getAll('salaries'), waste:await getAll('waste'), recipes:await getAll('recipes'), rawList:await getAll('raw') };
+  var t=dailyClosingTotals(todayStr(), d);
+  var el=document.getElementById('closingToday');
+  if(el) el.innerHTML='<table><tr><td>Aaj Sales (Rs)</td><td><b>'+t.sales+'</b></td></tr><tr><td>Discount total (Rs)</td><td>'+t.discount+'</td></tr><tr><td>Returns qty</td><td>'+t.returnsQty+'</td></tr><tr><td>Production qty</td><td>'+t.productionQty+'</td></tr><tr><td>Dispatch qty</td><td>'+t.dispatchQty+'</td></tr><tr><td>Expenses (Rs)</td><td>'+t.expenses+'</td></tr><tr><td>Salaries paid (Rs)</td><td>'+t.salariesPaid+'</td></tr><tr><td><b>Cash in hand (Rs)</b></td><td><b>'+t.cashInHand+'</b></td></tr><tr><td><b>Net Profit aaj (Rs)</b></td><td><b>'+t.netProfit+'</b></td></tr></table>';
+  var list=await getAll('closings');
+  list.sort(function(a,b){ return (b.date||'').localeCompare(a.date||''); });
+  var box=document.getElementById('closingList');
+  if(box) box.innerHTML=list.length? '<table><tr><th>Date</th><th>Sales</th><th>Expenses</th><th>Cash in Hand</th><th>Net Profit</th></tr>'+list.map(function(c){ return '<tr><td>'+esc(c.date)+'</td><td>'+c.sales+'</td><td>'+c.expenses+'</td><td><b>'+c.cashInHand+'</b></td><td><b>'+c.netProfit+'</b></td></tr>'; }).join('')+'</table>' : '<p class="muted">Abhi koi closing save nahi hui.</p>';
+}
+async function updateInvestorHint(){
+  var inv=parseFloat(document.getElementById('invAmount').value)||0;
+  var list=await getAll('investors');
+  var total=list.reduce(function(a,x){ return a+(+x.investment||0); }, 0)+inv;
+  var hint=document.getElementById('invRatioHint');
+  if(inv>0 && total>0){ hint.textContent='Suggested ratio: '+Math.round(inv/total*10000)/100+'% (investment / total investment × 100)'; }
+  else hint.textContent='';
+}
+async function doInvestor(){
+  var name=document.getElementById('invName').value.trim();
+  var phone=document.getElementById('invPhone').value.trim();
+  var investment=parseFloat(document.getElementById('invAmount').value)||0;
+  var ratio=parseFloat(document.getElementById('invRatio').value);
+  if(!name){ showMsg('invMsg','Investor ka naam likho.',false); return; }
+  if(!investment||investment<=0){ showMsg('invMsg','Investment amount likho.',false); return; }
+  if(isNaN(ratio)){
+    var list=await getAll('investors');
+    var total=list.reduce(function(a,x){ return a+(+x.investment||0); }, 0)+investment;
+    ratio=Math.round(investment/total*10000)/100;
+  }
+  await putRec('investors', { id:uid(), name:name, phone:phone, photo:invPhoto||'', investment:investment, ratio:ratio, date:todayStr() });
+  showMsg('invMsg','✅ Investor add ho gaya: '+name+' — '+ratio+'%',true);
+  document.getElementById('invName').value=''; document.getElementById('invPhone').value=''; document.getElementById('invAmount').value=''; document.getElementById('invRatio').value='';
+  invPhoto=''; var pv=document.getElementById('invPhotoPreview'); if(pv){ pv.src=''; pv.style.display='none'; }
+  renderInvestors();
+}
+async function renderInvestors(){
+  var investors=await getAll('investors');
+  var pl=computePL({ sales:await getAll('sales'), returns:await getAll('returns'), expenses:await getAll('expenses'), salaries:await getAll('salaries'), waste:await getAll('waste'), recipes:await getAll('recipes'), rawList:await getAll('raw') });
+  var sh=investorShares(pl.netProfit, investors);
+  var box=document.getElementById('invList');
+  var head='<p>Net Profit (total): <b>Rs '+pl.netProfit+'</b> • Total Investment: <b>Rs '+sh.totalInvestment+'</b>'+(sh.loss?' • <span class="low">Loss hai — koi share nahi</span>':'')+'</p>';
+  if(!investors.length){ box.innerHTML=head+'<p class="muted">Abhi koi investor nahi.</p>'; return; }
+  box.innerHTML=head+'<table><tr><th>Investor</th><th>Invested</th><th>Ratio</th><th>Profit Share</th><th></th></tr>'+sh.rows.map(function(r){ var inv=investors.find(function(x){return x.id===r.id;}); return '<tr><td>'+thumbHtml(inv&&inv.photo?inv.photo:'')+esc(r.name)+'</td><td>Rs '+r.investment+'</td><td>'+r.ratio+'%</td><td><b>Rs '+r.share+'</b></td><td><button class="btn small red" onclick="deleteInvestor(\''+r.id+'\')">Delete</button></td></tr>'; }).join('')+'</table><p><b>Shopkeeper ka Hissa: Rs '+sh.shopkeeper+'</b></p>';
+}
+async function deleteInvestor(id){ if(!confirm('Ye investor delete karna hai?')) return; await delRec('investors', id); renderInvestors(); }
+async function doEmployee(){
+  var name=document.getElementById('empName').value.trim();
+  var role=document.getElementById('empRole').value.trim();
+  var phone=document.getElementById('empPhone').value.trim();
+  var sal=parseFloat(document.getElementById('empSalary').value)||0;
+  if(!name){ showMsg('empMsg','Employee ka naam likho.',false); return; }
+  if(!sal||sal<=0){ showMsg('empMsg','Monthly salary likho.',false); return; }
+  await putRec('employees', { id:uid(), name:name, role:role, phone:phone, monthlySalary:sal, photo:empPhoto||'', date:todayStr() });
+  showMsg('empMsg','✅ Employee add ho gaya: '+name,true);
+  document.getElementById('empName').value=''; document.getElementById('empRole').value=''; document.getElementById('empPhone').value=''; document.getElementById('empSalary').value='';
+  empPhoto=''; var pv=document.getElementById('empPhotoPreview'); if(pv){ pv.src=''; pv.style.display='none'; }
+  renderSalaries();
+}
+async function doPaySalary(){
+  var empId=document.getElementById('salEmp').value;
+  var month=document.getElementById('salMonth').value;
+  var amount=parseFloat(document.getElementById('salAmt').value)||0;
+  var adv=document.getElementById('salAdv').checked;
+  if(!empId){ showMsg('salMsg','Employee select karo.',false); return; }
+  if(!month){ showMsg('salMsg','Month select karo.',false); return; }
+  if(!amount||amount<=0){ showMsg('salMsg','Amount likho.',false); return; }
+  await putRec('salaries', { id:uid(), employeeId:empId, month:month, amount:amount, advance:adv, date:todayStr() });
+  showMsg('salMsg','✅ '+(adv?'Advance':'Salary')+' record ho gayi: Rs '+amount+' ('+month+')',true);
+  document.getElementById('salAmt').value=''; renderSalaries();
+}
+async function renderSalaries(){
+  var emps=await getAll('employees'), sals=await getAll('salaries');
+  var sel=document.getElementById('salEmp');
+  sel.innerHTML=emps.map(function(e){ return '<option value="'+e.id+'">'+esc(e.name)+' — Rs '+e.monthlySalary+'/month</option>'; }).join('') || '<option value="">Pehle employee add karo</option>';
+  var curMonth=todayStr().slice(0,7);
+  var mInp=document.getElementById('salMonth'); if(!mInp.value) mInp.value=curMonth;
+  var box=document.getElementById('salList');
+  if(!emps.length){ box.innerHTML='<p class="muted">Abhi koi employee nahi.</p>'; }
+  else {
+    box.innerHTML='<table><tr><th>Employee</th><th>Monthly Salary</th><th>Paid ('+curMonth+')</th><th>Advance (pichle mahine)</th><th>Remaining</th><th></th></tr>'+emps.map(function(e){
+      var paid=salaryPaidInMonth(e.id, curMonth, sals);
+      var adv=salaryAdvanceCredit(e.id, curMonth, sals);
+      var rem=salaryRemaining(e, curMonth, sals);
+      var remTxt = rem===0 ? '0 — kuch baqi nahi' : 'Rs '+rem;
+      return '<tr><td>'+thumbHtml(e.photo||'')+esc(e.name)+' <span class="muted">('+esc(e.role||'')+')</span></td><td>Rs '+e.monthlySalary+'</td><td>Rs '+paid+'</td><td>Rs '+adv+'</td><td><b>'+remTxt+'</b></td><td><button class="btn small red" onclick="deleteEmployee(\''+e.id+'\')">Delete</button></td></tr>';
+    }).join('')+'</table>';
+  }
+  var hist=sals.slice().sort(function(a,b){ return (b.date||'').localeCompare(a.date||'') || (b.month||'').localeCompare(a.month||''); });
+  document.getElementById('salHistory').innerHTML=hist.length? '<table><tr><th>Date</th><th>Employee</th><th>Month</th><th>Amount</th><th>Type</th><th></th></tr>'+hist.map(function(s){ var e=emps.find(function(x){return x.id===s.employeeId;}); return '<tr><td>'+esc(s.date||'')+'</td><td>'+esc(e?e.name:s.employeeId)+'</td><td>'+esc(s.month||'')+'</td><td>Rs '+s.amount+'</td><td>'+(s.advance?'Advance':'Salary')+'</td><td><button class="btn small red" onclick="deleteSalary(\''+s.id+'\')">Delete</button></td></tr>'; }).join('')+'</table>' : '<p class="muted">Koi salary record nahi.</p>';
+}
+async function deleteEmployee(id){ if(!confirm('Ye employee delete karna hai? Uski salary history reh jayegi.')) return; await delRec('employees', id); renderSalaries(); }
+async function deleteSalary(id){ if(!confirm('Ye salary record delete karni hai?')) return; await delRec('salaries', id); renderSalaries(); }
+async function doExpense(){
+  var name=document.getElementById('expName').value.trim();
+  var amount=parseFloat(document.getElementById('expAmt').value)||0;
+  var date=document.getElementById('expDate').value||todayStr();
+  var cat=document.getElementById('expCat').value;
+  var ps=document.getElementById('expPS').checked;
+  if(!name){ showMsg('expMsg','Kharcha naam likho.',false); return; }
+  if(!amount||amount<=0){ showMsg('expMsg','Amount likho.',false); return; }
+  await putRec('expenses', { id:uid(), name:name, amount:amount, date:date, category:cat, profitSubtract:ps });
+  showMsg('expMsg','✅ Kharcha save ho gaya: '+name+' — Rs '+amount,true);
+  document.getElementById('expName').value=''; document.getElementById('expAmt').value=''; renderExpenses();
+}
+async function renderExpenses(){
+  document.getElementById('expDate').value=todayStr();
+  var list=await getAll('expenses');
+  var on=list.filter(function(e){ return e.profitSubtract!==false; }).reduce(function(a,e){ return a+(+e.amount||0); }, 0);
+  var off=list.filter(function(e){ return e.profitSubtract===false; }).reduce(function(a,e){ return a+(+e.amount||0); }, 0);
+  document.getElementById('expTotals').innerHTML='<p>Profit se kata total: <b>Rs '+on+'</b> • OFF total (profit par asar nahi): <b>Rs '+off+'</b></p>';
+  list.sort(function(a,b){ return (b.date||'').localeCompare(a.date||''); });
+  document.getElementById('expList').innerHTML=list.length? '<table><tr><th>Date</th><th>Kharcha</th><th>Category</th><th>Amount</th><th>Profit se kata?</th><th></th></tr>'+list.map(function(e){ return '<tr><td>'+esc(e.date)+'</td><td>'+esc(e.name)+'</td><td>'+esc(e.category||'')+'</td><td>Rs '+e.amount+'</td><td><button class="btn small '+(e.profitSubtract===false?'grey':'green')+'" onclick="toggleExpense(\''+e.id+'\')">'+(e.profitSubtract===false?'OFF':'ON')+'</button></td><td><button class="btn small red" onclick="deleteExpense(\''+e.id+'\')">Delete</button></td></tr>'; }).join('')+'</table>' : '<p class="muted">Koi kharcha nahi.</p>';
+}
+async function toggleExpense(id){ var list=await getAll('expenses'); var e=list.find(function(x){return x.id===id;}); if(!e) return; e.profitSubtract = e.profitSubtract===false ? true : false; await putRec('expenses', e); renderExpenses(); }
+async function deleteExpense(id){ if(!confirm('Ye kharcha delete karna hai?')) return; await delRec('expenses', id); renderExpenses(); }
+async function doSupplier(){
+  var name=document.getElementById('supName').value.trim();
+  var phone=document.getElementById('supPhone').value.trim();
+  if(!name){ showMsg('supMsg','Supplier ka naam likho.',false); return; }
+  await putRec('suppliers', { id:uid(), name:name, phone:phone, photo:supPhoto||'', date:todayStr() });
+  showMsg('supMsg','✅ Supplier add ho gaya: '+name,true);
+  document.getElementById('supName').value=''; document.getElementById('supPhone').value=''; supPhoto='';
+  var pv=document.getElementById('supPhotoPreview'); if(pv){ pv.src=''; pv.style.display='none'; }
+  renderSuppliers();
+}
+async function doPurchase(){
+  var supId=document.getElementById('purSup').value;
+  var rawName=document.getElementById('purRaw').value.trim();
+  var qty=parseFloat(document.getElementById('purQty').value);
+  var cost=parseFloat(document.getElementById('purCost').value)||0;
+  var cash=parseFloat(document.getElementById('purCash').value)||0;
+  var date=document.getElementById('purDate').value||todayStr();
+  if(!supId){ showMsg('purMsg','Supplier select karo.',false); return; }
+  if(!rawName){ showMsg('purMsg','Raw material ka naam likho.',false); return; }
+  if(!qty||qty<=0){ showMsg('purMsg','Sahi qty likho.',false); return; }
+  var raw=await getAll('raw');
+  var ex=raw.find(function(x){ return norm(x.name)===norm(rawName); });
+  if(ex){ ex.qty=Math.round((ex.qty+qty)*100)/100; ex.cost=cost; await putRec('raw', ex); }
+  else { await putRec('raw', { id:uid(), name:rawName, qty:qty, unit:'kg', cost:cost }); }
+  var total=r2(qty*cost);
+  await putRec('purchases', { id:uid(), supplierId:supId, rawName:rawName, qty:qty, costPerUnit:cost, total:total, cashPaid:cash, date:date });
+  showMsg('purMsg','✅ Purchase save ho gayi: '+rawName+' × '+qty+' = Rs '+total+' — Udhaar Rs '+r2(total-cash),true);
+  document.getElementById('purRaw').value=''; document.getElementById('purQty').value=''; document.getElementById('purCost').value=''; document.getElementById('purCash').value='';
+  renderSuppliers(); renderRaw();
+}
+async function renderSuppliers(){
+  var sups=await getAll('suppliers'), purs=await getAll('purchases');
+  var sel=document.getElementById('purSup');
+  sel.innerHTML=sups.map(function(s){ return '<option value="'+s.id+'">'+esc(s.name)+'</option>'; }).join('') || '<option value="">Pehle supplier add karo</option>';
+  document.getElementById('purDate').value=todayStr();
+  var box=document.getElementById('supList');
+  if(!sups.length){ box.innerHTML='<p class="muted">Abhi koi supplier nahi.</p>'; }
+  else {
+    box.innerHTML='<table><tr><th>Supplier</th><th>Total Purchased</th><th>Paid</th><th>Udhaar Baqi</th><th></th></tr>'+sups.map(function(s){ var t=supplierTotals(s.id, purs); return '<tr><td>'+thumbHtml(s.photo||'')+esc(s.name)+' <span class="muted">'+esc(s.phone||'')+'</span></td><td>Rs '+t.total+'</td><td>Rs '+t.paid+'</td><td><b>Rs '+t.remaining+'</b></td><td><button class="btn small red" onclick="deleteSupplier(\''+s.id+'\')">Delete</button></td></tr>'; }).join('')+'</table>';
+  }
+  var hist=purs.slice().sort(function(a,b){ return (b.date||'').localeCompare(a.date||''); });
+  document.getElementById('purList').innerHTML=hist.length? '<table><tr><th>Date</th><th>Supplier</th><th>Raw</th><th>Qty</th><th>Cost/Unit</th><th>Total</th><th>Cash Paid</th><th>Udhaar</th><th></th></tr>'+hist.map(function(p){ var s=sups.find(function(x){return x.id===p.supplierId;}); return '<tr><td>'+esc(p.date)+'</td><td>'+esc(s?s.name:p.supplierId)+'</td><td>'+esc(p.rawName)+'</td><td>'+p.qty+'</td><td>'+p.costPerUnit+'</td><td>'+p.total+'</td><td>'+p.cashPaid+'</td><td>'+r2(p.total-p.cashPaid)+'</td><td><button class="btn small red" onclick="deletePurchase(\''+p.id+'\')">Delete</button></td></tr>'; }).join('')+'</table>' : '<p class="muted">Koi purchase nahi.</p>';
+}
+async function deletePurchase(id){
+  if(!confirm('Ye purchase delete karni hai? Raw stock se qty wapis kam ho jayegi.')) return;
+  var list=await getAll('purchases'); var p=list.find(function(x){ return x.id===id; }); if(!p) return;
+  var raw=await getAll('raw');
+  var ex=raw.find(function(x){ return norm(x.name)===norm(p.rawName); });
+  if(ex){ ex.qty=Math.max(0, Math.round((ex.qty-p.qty)*100)/100); await putRec('raw', ex); }
+  await delRec('purchases', id); renderSuppliers(); renderRaw();
+}
+async function deleteSupplier(id){ if(!confirm('Ye supplier delete karna hai? Uski purchase history reh jayegi.')) return; await delRec('suppliers', id); renderSuppliers(); }
+
+/* ===== TEST HOOKS (jsdom tests use these; harmless in browser) ===== */
+if(typeof window!=='undefined'){
+  window.__ff={ uid:uid, parseQtyText:parseQtyText, calcNeeds:calcNeeds, checkProduction:checkProduction,
+    applyProduction:applyProduction, applyDispatch:applyDispatch, applyReturn:applyReturn, applySale:applySale,
+    branchSummary:branchSummary, buildDispatchExportData:buildDispatchExportData, dedupeChildImport:dedupeChildImport,
+    hashPassword:hashPassword, getSetting:getSetting, setSetting:setSetting, fpSupported:fpSupported,
+    rkey:rkey, variantOf:variantOf, packetOf:packetOf, recipeLabel:recipeLabel, migrateLegacy:migrateLegacy,
+    openDB:openDB, getAll:getAll, putRec:putRec, seedBranchesIfEmpty:seedBranchesIfEmpty,
+    enterApp:enterApp, showAuthScreen:showAuthScreen, doLogout:doLogout,
+    bioAvailable:bioAvailable, bioVerify:bioVerify, bioMethodSync:bioMethodSync,
+    onFpToggle:onFpToggle, doFingerprintLogin:doFingerprintLogin, refreshFpSettings:refreshFpSettings,
+    fbCfgValid:fbCfgValid, fbEncodeFields:fbEncodeFields, fbDecodeDoc:fbDecodeDoc, fbEncodeVal:fbEncodeVal,
+    r2:r2, rawCostPerUnit:rawCostPerUnit, recipeCostPerUnit:recipeCostPerUnit, resolveRecipeForRecord:resolveRecipeForRecord,
+    recordCostPerUnit:recordCostPerUnit, computePL:computePL, investorShares:investorShares,
+    prevMonthStr:prevMonthStr, salaryPaidInMonth:salaryPaidInMonth, salaryAdvanceCredit:salaryAdvanceCredit,
+    salaryRemaining:salaryRemaining, supplierTotals:supplierTotals, stockValuation:stockValuation,
+    dailyClosingTotals:dailyClosingTotals, applyWaste:applyWaste,
+    renderHisaab:renderHisaab, renderInvestors:renderInvestors, renderSalaries:renderSalaries,
+    renderExpenses:renderExpenses, renderSuppliers:renderSuppliers, renderDashboard:renderDashboard,
+    doWaste:doWaste, deleteWaste:deleteWaste, doDailyClosing:doDailyClosing, renderClosings:renderClosings,
+    doInvestor:doInvestor, deleteInvestor:deleteInvestor, updateInvestorHint:updateInvestorHint,
+    doEmployee:doEmployee, doPaySalary:doPaySalary, deleteEmployee:deleteEmployee, deleteSalary:deleteSalary,
+    doExpense:doExpense, toggleExpense:toggleExpense, deleteExpense:deleteExpense,
+    doSupplier:doSupplier, doPurchase:doPurchase, deletePurchase:deletePurchase, deleteSupplier:deleteSupplier,
+    dedupeOrders:dedupeOrders, importChildRecords:importChildRecords, syncNow:syncNow,
+    renderOrders:renderOrders, markOrderFulfilled:markOrderFulfilled, prefillDispatchFromOrder:prefillDispatchFromOrder,
+    saveFbConfig:saveFbConfig, testFbConnection:testFbConnection, loadFbConfigForm:loadFbConfigForm,
+    getSetting:getSetting, setSetting:setSetting, renderSyncStatus:renderSyncStatus, startLivePoll:startLivePoll, wireLiveSync:wireLiveSync, syncGuardsOk:syncGuardsOk, isLivePollOn:function(){ return !!_pollTimer; } };
+}
+
+/* ===== INIT ===== */
+if(typeof document!=='undefined'){
+  document.addEventListener('DOMContentLoaded', async function(){
+    buildIngRows();
+    window.addEventListener('online', function(){ syncNow({silent:true}); });
+    document.getElementById('pQty').addEventListener('input', updateProdPreview);
+    document.getElementById('pRecipe').addEventListener('change', updateProdPreview);
+    document.getElementById('rPhoto').addEventListener('change', onRecipePhotoChange);
+    [['invPhoto','invPhotoPreview',function(d){ invPhoto=d; }],['empPhoto','empPhotoPreview',function(d){ empPhoto=d; }],['supPhoto','supPhotoPreview',function(d){ supPhoto=d; }]].forEach(function(cfg){
+      var inp=document.getElementById(cfg[0]); if(!inp) return;
+      inp.addEventListener('change', function(e){ var f=e.target.files&&e.target.files[0]; if(!f) return; resizePhotoFile(f).then(function(d){ cfg[2](d); var pv=document.getElementById(cfg[1]); if(pv&&d){ pv.src=d; pv.style.display='inline-block'; } }); });
+    });
+    var invAmt=document.getElementById('invAmount'); if(invAmt) invAmt.addEventListener('input', updateInvestorHint);
+    document.getElementById('dItem').addEventListener('change', updateDispInfo);
+    try{ await openDB(); }catch(e){ alert('Database nahi khul saki: '+e); return; }
+    await migrateLegacy();
+    await seedBranchesIfEmpty();
+    await populateDispExportBranches();
+    var auth=await getSetting('auth');
+    if(!auth){ showAuthScreen('setup'); return; }
+    var fpEn=await getSetting('fpEnabled');
+    if(fpEn){ showAuthScreen('login'); return; }
+    if(lsGet('ff_parent_remember')){ enterApp(); return; }
+    showAuthScreen('login');
+  });
+}
+</script>
+</body>
+</html>
